@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Appointment, Patient, View } from '../types';
+import { Appointment, Patient } from '../types';
 import { IconArrowLeft, IconCheckCircle, IconDollarSign, IconFileText, IconAlertTriangle, IconSpinner, IconStethoscope } from '../components/Icons';
 
 interface DiagnosisFormProps {
@@ -17,7 +17,7 @@ interface DiagnosisFormProps {
         treatmentFee?: number;
         amountPaidToday?: number;
     }) => void;
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
 }
 
 const QuickAddList: React.FC<{ title: string; items: string[]; onSelect: (item: string) => void; }> = ({ title, items, onSelect }) => {
@@ -99,7 +99,7 @@ const DiagnosisForm: React.FC<DiagnosisFormProps> = ({ appointment, patient, ins
     return (
         <div>
             <div className="mb-6">
-                 <button onClick={() => navigate(View.PRACTITIONER_DASHBOARD)} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                 <button onClick={() => navigate('/practitioner-dashboard')} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
                     <IconArrowLeft className="w-4 h-4 mr-2" />
                     ড্যাশবোর্ডে ফিরে যান
                 </button>

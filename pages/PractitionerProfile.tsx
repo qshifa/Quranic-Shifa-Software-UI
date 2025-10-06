@@ -1,5 +1,5 @@
 import React from 'react';
-import { Practitioner, Appointment, View } from '../types';
+import { Practitioner, Appointment } from '../types';
 import { IconArrowLeft, IconStethoscope, IconMail, IconPhone, IconCalendar } from '../components/Icons';
 import { getStatusChip } from '../components/utils';
 import { useAppContext } from '../context/AppContext';
@@ -7,7 +7,7 @@ import { useAppContext } from '../context/AppContext';
 interface PractitionerProfileProps {
     practitioner: Practitioner;
     appointments: Appointment[];
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
 }
 
 const PractitionerProfile: React.FC<PractitionerProfileProps> = ({ practitioner, appointments, navigate }) => {
@@ -17,7 +17,7 @@ const PractitionerProfile: React.FC<PractitionerProfileProps> = ({ practitioner,
     return (
         <div>
             <div className="mb-6">
-                 <button onClick={() => navigate(View.PRACTITIONER_DASHBOARD)} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                 <button onClick={() => navigate('/practitioner-dashboard')} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
                     <IconArrowLeft className="w-4 h-4 mr-2" />
                     ড্যাশবোর্ডে ফিরে যান
                 </button>

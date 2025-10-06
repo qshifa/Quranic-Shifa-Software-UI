@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { IconAlertTriangle, IconUsers, IconUserPlus, IconShield, IconSettings, IconCalendar, IconCheckCircle, IconXCircle, IconTicket, IconFileText, IconMail, IconSpinner, IconMessageSquare, IconChevronDown, IconArrowUp, IconArrowDown, IconTrash, IconPlus, IconGripVertical, IconImage, IconVolume2, IconBookOpen, IconX, IconEdit, IconClipboardList, IconPrinter, IconDownload, IconBluetooth, IconBluetoothConnected, IconEye, IconEyeOff, IconBellRing } from '../components/Icons';
+import { IconAlertTriangle, IconUsers, IconUserPlus, IconShield, IconSettings, IconCalendar, IconCheckCircle, IconXCircle, IconTicket, IconFileText, IconMail, IconSpinner, IconMessageSquare, IconChevronDown, IconArrowUp, IconArrowDown, IconTrash, IconPlus, IconGripVertical, IconImage, IconVolume2, IconBookOpen, IconX, IconEdit, IconClipboardList, IconPrinter, IconDownload, IconBluetooth, IconBluetoothConnected, IconEye, IconEyeOff, IconBellRing, IconCamera } from '../components/Icons';
 import { UserRole, User, TokenSettings, TokenComponent, TokenComponentType, BrandingSettings, AnnouncementSettings, EducationalArticle, SmtpSettings, SmsSettings } from '../types';
 import ConfirmationModal from '../components/ConfirmationModal';
 import UserEditModal from '../components/UserEditModal';
@@ -184,15 +184,65 @@ const TabButton: React.FC<{ tabId: Tab; title: string; icon: React.FC<{className
     </button>
 );
 
-const LogoUpload: React.FC<{ label: string; currentLogo: string; onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void; }> = ({ label, currentLogo, onFileChange }) => (
-    <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{label}</label>
-        <div className="flex items-center gap-4">
-            {currentLogo ? (<img src={currentLogo} alt={`${label} preview`} className="h-16 w-16 object-contain rounded-md border p-1 bg-slate-100 dark:bg-slate-700" crossOrigin="anonymous"/>) : (<div className="h-16 w-16 flex items-center justify-center bg-slate-100 dark:bg-slate-700 rounded-md text-slate-400"><IconImage className="w-8 h-8" /></div>)}
-            <input type="file" onChange={onFileChange} accept="image/*" className="file-input-class"/>
+const LogoUpload: React.FC<{ label: string; currentLogoUrl: string; onFileChange: (file: File) => void; }> = ({ label, currentLogoUrl, onFileChange }) => {
+    const { t } = useAppContext();
+    const [isDragging, setIsDragging] = useState(false);
+    const [uploadSuccess, setUploadSuccess] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const processFile = (file: File) => {
+        if (file && file.type.startsWith('image/')) {
+            onFileChange(file);
+            setUploadSuccess(true);
+            setTimeout(() => setUploadSuccess(false), 3000);
+        }
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => e.target.files && processFile(e.target.files[0]);
+    const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); };
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); };
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); };
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) processFile(file);
+    };
+
+    return (
+        <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{label}</label>
+            <div
+                className={`w-full p-4 border-2 border-dashed rounded-lg text-center cursor-pointer transition-colors duration-200 ease-in-out flex flex-col items-center justify-center ${isDragging ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' : 'border-slate-300 dark:border-slate-700 hover:border-primary-400'}`}
+                onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={handleDragOver} onDrop={handleDrop} onClick={() => fileInputRef.current?.click()}
+            >
+                <div className="relative group">
+                    {currentLogoUrl ? (
+                        <img src={currentLogoUrl} alt="Logo Preview" className="h-20 w-auto max-w-[150px] object-contain rounded-md bg-slate-100 dark:bg-slate-700 p-1" crossOrigin="anonymous"/>
+                    ) : (
+                        <div className="h-20 w-32 flex items-center justify-center bg-slate-100 dark:bg-slate-700 rounded-md text-slate-400">
+                            <IconImage className="w-10 h-10" />
+                        </div>
+                    )}
+                     <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center rounded-md transition-opacity duration-200">
+                        <IconCamera className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                    </div>
+                </div>
+                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+                {uploadSuccess ? (
+                     <div className="mt-2 flex items-center text-green-600 dark:text-green-400">
+                        <IconCheckCircle className="w-5 h-5 mr-2"/>
+                        <p className="text-sm font-semibold">{t.photoUploadSuccess}</p>
+                    </div>
+                ) : (
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t.clickOrDragToUpload}</p>
+                )}
+            </div>
         </div>
-    </div>
-);
+    );
+};
+
 
 const AudioUpload: React.FC<{ label: string; audioUrl: string; onFileChange: (file: File | null) => void; }> = ({ label, audioUrl, onFileChange }) => (
     <div>
@@ -305,7 +355,6 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
         );
     };
 
-// FIX: Changed function parameter from `user: User` to `userId: string` to match the expected prop type of UserEditModal.
     const handleResetPasswordWithConfirmation = (userId: string) => {
         const user = users.find(u => u.id === userId);
         if (!user) {
@@ -355,10 +404,20 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
             setIsSaving(false);
         }, 1500);
     };
+    
+    const handleFileChange = (file: File | null, setter: React.Dispatch<React.SetStateAction<any>>, field: string) => {
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setter((prev: any) => ({ ...prev, [field]: reader.result as string }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, setter: React.Dispatch<React.SetStateAction<any>>, field: string) => { const file = e.target.files?.[0]; if (file) { const reader = new FileReader(); reader.onloadend = () => { setter(prev => ({...prev, [field]: reader.result as string })); }; reader.readAsDataURL(file); }};
-    const handleBrandingFileChange = (e: React.ChangeEvent<HTMLInputElement>, logoType: keyof BrandingSettings) => handleFileChange(e, setLocalBrandingSettings, logoType);
-    const handleTokenLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => handleFileChange(e, setLocalTokenSettings, 'logoUrl');
+    const handleBrandingFileChange = (file: File, logoType: keyof BrandingSettings) => handleFileChange(file, setLocalBrandingSettings, logoType);
+    const handleTokenLogoChange = (file: File) => handleFileChange(file, setLocalTokenSettings, 'logoUrl');
+
     const handleTokenSettingsSave = () => { onUpdateTokenSettings(localTokenSettings); showToast("টোকেন ডিজাইন সফলভাবে সংরক্ষণ করা হয়েছে!", 'success'); };
     const handleAgreementSettingsSave = () => { onUpdateAgreementSettings(localAgreementSettings); showToast("শর্তাবলী সফলভাবে সংরক্ষণ করা হয়েছে!", 'success'); };
     const handleAddInstruction = () => { if (newInstruction.trim() && !practitionerInstructions.includes(newInstruction.trim())) { onUpdateInstructions([...practitionerInstructions, newInstruction.trim()]); setNewInstruction(''); showToast("নির্দেশনাটি সফলভাবে যোগ করা হয়েছে।", "success"); } };
@@ -482,9 +541,9 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                         <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
                              <CollapsibleSection sectionKey="logos" title="ব্র্যান্ডিং ও লোগো" isOpen={openSections.includes('logos')} onToggle={toggleSection}>
                                 <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <LogoUpload label="সফটওয়্যার লোগো" currentLogo={localBrandingSettings.softwareLogoUrl} onFileChange={(e) => handleBrandingFileChange(e, 'softwareLogoUrl')} />
-                                    <LogoUpload label="লগইন পেইজ লোগো" currentLogo={localBrandingSettings.loginLogoUrl} onFileChange={(e) => handleBrandingFileChange(e, 'loginLogoUrl')} />
-                                    <LogoUpload label="ফেভিকন (.ico, .svg)" currentLogo={localBrandingSettings.faviconUrl} onFileChange={(e) => handleBrandingFileChange(e, 'faviconUrl')} />
+                                    <LogoUpload label="সফটওয়্যার লোগো" currentLogoUrl={localBrandingSettings.softwareLogoUrl} onFileChange={(file) => handleBrandingFileChange(file, 'softwareLogoUrl')} />
+                                    <LogoUpload label="লগইন পেইজ লোগো" currentLogoUrl={localBrandingSettings.loginLogoUrl} onFileChange={(file) => handleBrandingFileChange(file, 'loginLogoUrl')} />
+                                    <LogoUpload label="ফেভিকন (.ico, .svg)" currentLogoUrl={localBrandingSettings.faviconUrl} onFileChange={(file) => handleBrandingFileChange(file, 'faviconUrl')} />
                                 </div>
                              </CollapsibleSection>
                         </div>
@@ -724,12 +783,12 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
                              <div className="p-4 border-b dark:border-slate-700">
-                                <Tabs tabs={[{id: 'design', label: 'ডিজাইন ও স্টাইল'}, {id: 'layout', label: 'লেআউট ও কম্পোনেন্ট'}]} activeTab={tokenTab} onTabClick={(id) => setTokenTab(id as 'design'|'layout')} />
+                                <Tabs tabs={[{id: 'design', label: t.designAndStyle}, {id: 'layout', label: t.layoutAndComponents}]} activeTab={tokenTab} onTabClick={(id) => setTokenTab(id as 'design'|'layout')} />
                             </div>
                             {tokenTab === 'design' && (
                                 <div className="p-6 space-y-6">
-                                    <CollapsibleSection sectionKey="printer" title="প্রিন্টার ও পেপার" isOpen={openSections.includes('printer')} onToggle={toggleSection}>
-                                        <div><label className="label-class">প্রিন্টারের ধরন</label>
+                                    <CollapsibleSection sectionKey="printer" title={t.printerAndPaper} isOpen={openSections.includes('printer')} onToggle={toggleSection}>
+                                        <div><label className="label-class">{t.printerType}</label>
                                             <select name="printerType" value={localTokenSettings.printerType} onChange={handleLocalTokenSettingsChange} className="w-full mt-1 input-class">
                                                 <option value="web">Web Browser (PDF/Standard Printer)</option>
                                                 <option value="escpos">ESC/POS Thermal Printer (Bluetooth)</option>
@@ -751,12 +810,12 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                                                         ) : (
                                                             <button onClick={handleConnectPrinter} disabled={isConnectingToPrinter} className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 disabled:bg-slate-400">
                                                                 {isConnectingToPrinter ? <IconSpinner className="w-5 h-5"/> : <IconBluetooth className="w-5 h-5"/>}
-                                                                {isConnectingToPrinter ? 'সংযোগ করা হচ্ছে...' : 'প্রিন্টারের সাথে সংযোগ করুন'}
+                                                                {isConnectingToPrinter ? t.connecting : t.connectToPrinter}
                                                             </button>
                                                         )}
                                                         <button onClick={handlePrintTest} disabled={!bluetoothDevice || isProcessing} className="w-full text-sm flex items-center justify-center gap-2 px-4 py-2 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-700 disabled:bg-slate-400">
                                                             {isProcessing ? <IconSpinner className="w-5 h-5"/> : <IconPrinter className="w-5 h-5"/>}
-                                                            টেস্ট পৃষ্ঠা প্রিন্ট করুন
+                                                            {t.printTestPage}
                                                         </button>
                                                     </>
                                                 ) : (
@@ -766,7 +825,7 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                                                                 <IconAlertTriangle className="h-5 w-5" />
                                                             </div>
                                                             <div className="ml-3">
-                                                                <p className="text-sm font-semibold">ব্লুটুথ সমর্থিত নয়</p>
+                                                                <p className="text-sm font-semibold">{t.bluetoothNotSupported}</p>
                                                                 <p className="text-xs mt-1">আপনার ব্রাউজার বা ডিভাইস ওয়েব ব্লুটুথ সমর্থন করে না। অনুগ্রহ করে ডেস্কটপ বা অ্যান্ড্রয়েডে একটি সাম্প্রতিক Chrome বা Edge ব্রাউজার ব্যবহার করুন।</p>
                                                             </div>
                                                         </div>
@@ -807,7 +866,7 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                                         </div>
                                     </CollapsibleSection>
                                     <CollapsibleSection sectionKey="logo_section" title="লোগো" isOpen={openSections.includes('logo_section')} onToggle={toggleSection}>
-                                        <LogoUpload label="টোকেন লোগো" currentLogo={localTokenSettings.logoUrl} onFileChange={handleTokenLogoChange} />
+                                        <LogoUpload label="টোকেন লোগো" currentLogoUrl={localTokenSettings.logoUrl} onFileChange={(file) => handleTokenLogoChange(file)} />
                                         <div><label className="label-class">লোগোর প্রস্থ (px)</label><input type="number" name="logoWidth" value={localTokenSettings.logoWidth} onChange={handleLocalTokenSettingsChange} className="w-full mt-1 input-class" /></div>
                                     </CollapsibleSection>
                                     <CollapsibleSection sectionKey="border" title="বর্ডার ও প্রান্ত" isOpen={openSections.includes('border')} onToggle={toggleSection}>
@@ -862,7 +921,7 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                         </div>
                          <div className="lg:col-span-1">
                             <div className="sticky top-24">
-                                <h4 className="font-semibold text-center mb-2">লাইভ প্রিভিউ</h4>
+                                <h4 className="font-semibold text-center mb-2">{t.livePreview}</h4>
                                 <div className="p-4 bg-slate-100 dark:bg-slate-950 rounded-lg">
                                     <div 
                                         ref={tokenPreviewRef}
@@ -1194,20 +1253,19 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
     };
     
     const tabs: { id: Tab, title: string, icon: React.FC<{className?:string}> }[] = [
-        { id: 'branding', title: 'ব্র্যান্ডিং ও সাধারণ', icon: IconImage },
-        { id: 'appointments', title: 'অ্যাপয়েন্টমেন্ট', icon: IconCalendar },
-        { id: 'users', title: 'ব্যবহারকারী ও অনুমতি', icon: IconUsers },
-        { id: 'token', title: 'সিরিয়াল টোকেন', icon: IconTicket },
-        { id: 'calling', title: 'কল ও ঘোষণা', icon: IconVolume2 },
-        { id: 'diagnosisData', title: 'ডায়াগনোসিস ডেটা', icon: IconClipboardList },
-        { id: 'instructions', title: 'সাধারণ পরামর্শ', icon: IconFileText },
-        { id: 'agreements', title: 'শর্তাবলী', icon: IconCheckCircle },
-        { id: 'articles', title: 'শিক্ষামূলক আর্টিকেল', icon: IconBookOpen },
-        { id: 'email', title: 'ইমেইল গেটওয়ে', icon: IconMail },
-        { id: 'sms', title: 'SMS গেটওয়ে', icon: IconMessageSquare },
-        { id: 'danger', title: 'ডেঞ্জার জোন', icon: IconAlertTriangle },
+        { id: 'branding', title: t.brandingAndGeneral, icon: IconImage },
+        { id: 'appointments', title: t.appointments, icon: IconCalendar },
+        { id: 'users', title: t.usersAndPermissions, icon: IconUsers },
+        { id: 'token', title: t.serialToken, icon: IconTicket },
+        { id: 'calling', title: t.callingAndAnnouncements, icon: IconVolume2 },
+        { id: 'diagnosisData', title: t.diagnosisData, icon: IconClipboardList },
+        { id: 'instructions', title: t.generalAdvice, icon: IconFileText },
+        { id: 'agreements', title: t.terms, icon: IconCheckCircle },
+        { id: 'articles', title: t.educationalArticles, icon: IconBookOpen },
+        { id: 'email', title: t.emailGateway, icon: IconMail },
+        { id: 'sms', title: t.smsGateway, icon: IconMessageSquare },
+        { id: 'danger', title: t.dangerZone, icon: IconAlertTriangle },
     ];
-    // FIX: Add return statement to the component to render JSX.
     return (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {isConfirmationModalOpen && modalContent && (
@@ -1228,7 +1286,7 @@ const SystemSettings: React.FC<SystemSettingsProps> = (props) => {
                 />
             )}
             <div className="md:col-span-1">
-                <h2 className="text-2xl font-bold mb-4">সিস্টেম সেটিংস</h2>
+                <h2 className="text-2xl font-bold mb-4">{t.systemSettings}</h2>
                 <div className="space-y-1">
                     {tabs.map(tab => <TabButton key={tab.id} tabId={tab.id} title={tab.title} icon={tab.icon} isActive={activeTab === tab.id} onClick={setActiveTab} />)}
                 </div>

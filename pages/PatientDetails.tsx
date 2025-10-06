@@ -1,5 +1,5 @@
 import React from 'react';
-import { Patient, Appointment, View } from '../types';
+import { Patient, Appointment } from '../types';
 import { IconArrowLeft, IconCheckCircle, IconXCircle, IconUser, IconPhone, IconMail, IconCalendar, IconClipboardList, IconAlertTriangle } from '../components/Icons';
 import { getStatusChip } from '../components/utils';
 import { useAppContext } from '../context/AppContext';
@@ -8,7 +8,7 @@ interface PatientDetailsProps {
     patientId: string;
     patients: Patient[];
     appointments: Appointment[];
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
 }
 
 const InfoItem: React.FC<{ icon: React.FC<{className?: string}>, label: string, children: React.ReactNode }> = ({ icon: Icon, label, children }) => (
@@ -34,7 +34,7 @@ const PatientDetails: React.FC<PatientDetailsProps> = ({ patientId, patients, ap
         return (
             <div className="text-center text-slate-600 dark:text-slate-400">
                 <h1 className="text-2xl font-bold">রোগী পাওয়া যায়নি</h1>
-                <button onClick={() => navigate(View.APPOINTMENTS)} className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700">
+                <button onClick={() => navigate('/appointments')} className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700">
                     অ্যাপয়েন্টমেন্ট তালিকায় ফিরে যান
                 </button>
             </div>
@@ -50,7 +50,7 @@ const PatientDetails: React.FC<PatientDetailsProps> = ({ patientId, patients, ap
     return (
         <div>
             <div className="mb-6">
-                 <button onClick={() => navigate(View.PATIENT_MANAGEMENT)} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                 <button onClick={() => navigate('/patients')} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
                     <IconArrowLeft className="w-4 h-4 mr-2" />
                     রোগী ব্যবস্থাপনায় ফিরে যান
                 </button>

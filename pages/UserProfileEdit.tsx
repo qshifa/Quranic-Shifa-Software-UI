@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { View, User, UserRole } from '../types';
+import { User, UserRole } from '../types';
 import { IconArrowLeft, IconSpinner, IconCheckCircle, IconEye, IconEyeOff } from '../components/Icons';
 
 interface UserProfileEditProps {
     user: User;
     onUpdateUser: (updatedUser: User) => void;
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
 }
 
 const UserProfileEdit: React.FC<UserProfileEditProps> = ({ user, onUpdateUser, navigate }) => {
@@ -36,7 +36,7 @@ const UserProfileEdit: React.FC<UserProfileEditProps> = ({ user, onUpdateUser, n
             onUpdateUser({ ...user, ...formData });
             setIsSubmitting(false);
             // In a real app, you'd show a toast message.
-            navigate(getDashboardView(user.role)); // Go back to dashboard
+            navigate(getDashboardPath(user.role)); // Go back to dashboard
         }, 1000);
     };
 
@@ -47,22 +47,22 @@ const UserProfileEdit: React.FC<UserProfileEditProps> = ({ user, onUpdateUser, n
         alert("Password change functionality is not implemented in this demo.");
     };
     
-    const getDashboardView = (role: User['role']): View => {
+    const getDashboardPath = (role: User['role']): string => {
         switch (role) {
-            case UserRole.ADMIN: return View.ADMIN_DASHBOARD;
+            case UserRole.ADMIN: return '/admin-dashboard';
             case UserRole.RECEPTIONIST:
             case UserRole.ASSISTANT:
-                return View.RECEPTION_DASHBOARD;
-            case UserRole.PRACTITIONER: return View.PRACTITIONER_DASHBOARD;
-            case UserRole.ACCOUNTANT: return View.FINANCE;
-            default: return View.LOGIN;
+                return '/reception-dashboard';
+            case UserRole.PRACTITIONER: return '/practitioner-dashboard';
+            case UserRole.ACCOUNTANT: return '/finance';
+            default: return '/';
         }
     };
 
     return (
         <div>
             <div className="mb-6">
-                <button onClick={() => navigate(getDashboardView(user.role))} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                <button onClick={() => navigate(getDashboardPath(user.role))} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
                     <IconArrowLeft className="w-4 h-4 mr-2" />
                     ড্যাশবোর্ডে ফিরে যান
                 </button>

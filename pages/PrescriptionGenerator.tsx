@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Appointment, Patient, View, Practitioner } from '../types';
+import { Appointment, Patient, Practitioner } from '../types';
 import { IconArrowLeft, IconPrinter, IconDownload, IconSpinner, IconCheckCircle, IconAlertTriangle } from '../components/Icons';
 import { scanTextForSuspiciousUrls } from '../types';
 import { ToastType } from '../components/Toast';
@@ -12,7 +12,7 @@ interface PrescriptionGeneratorProps {
     patient: Patient;
     practitioner: Practitioner;
     onSave: (updatedAppointment: Appointment) => void;
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
     showToast: (message: string, type: ToastType) => void;
 }
 
@@ -93,7 +93,7 @@ const PrescriptionGenerator: React.FC<PrescriptionGeneratorProps> = ({ appointme
                 }
             `}</style>
             <div className="mb-6 flex justify-between items-center no-print">
-                 <button onClick={() => navigate(View.PRACTITIONER_DASHBOARD)} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                 <button onClick={() => navigate('/practitioner-dashboard')} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
                     <IconArrowLeft className="w-4 h-4 mr-2" />
                     ড্যাশবোর্ডে ফিরে যান
                 </button>

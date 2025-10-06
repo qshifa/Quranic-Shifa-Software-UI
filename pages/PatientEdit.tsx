@@ -1,15 +1,17 @@
 import React, { useState, useRef } from 'react';
-import { View, Patient } from '../types';
+import { Patient } from '../types';
 import { IconCamera, IconCheckCircle, IconArrowLeft, IconSpinner, IconAlertTriangle } from '../components/Icons';
 import { scanTextForSuspiciousUrls } from '../types';
+import { useAppContext } from '../context/AppContext';
 
 interface PatientEditProps {
     patient: Patient;
     onUpdatePatient: (updatedPatient: Patient) => void;
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
 }
 
 const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, navigate }) => {
+    const { t } = useAppContext();
     const [formData, setFormData] = useState({
         ...patient,
         age: String(patient.age), // form inputs need strings
@@ -39,15 +41,15 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
     const validateEmail = (email: string) => {
         if (!email) return ''; // Optional
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email) ? '' : 'অনুগ্রহ করে একটি বৈধ ইমেইল ঠিকানা লিখুন।';
+        return emailRegex.test(email) ? '' : t.invalidEmail;
     };
 
     const runValidation = (name: string, value: string) => {
         if (name === 'mobile') {
             if (!value) {
-                setErrors(prev => ({ ...prev, mobile: 'মোবাইল নম্বর আবশ্যক।' }));
+                setErrors(prev => ({ ...prev, mobile: t.requiredMobile }));
             } else if (!validatePhoneNumber(value)) {
-                setErrors(prev => ({ ...prev, mobile: 'অনুগ্রহ করে একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন (e.g., 01xxxxxxxxx)।' }));
+                setErrors(prev => ({ ...prev, mobile: t.invalidMobile }));
             } else {
                 setErrors(prev => ({ ...prev, mobile: '' }));
             }
@@ -55,7 +57,7 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
 
         if (name === 'emergencyContact') {
             if (value && !validatePhoneNumber(value)) {
-                setErrors(prev => ({ ...prev, 'emergencyContact': 'অনুগ্রহ করে একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন (e.g., 01xxxxxxxxx)।' }));
+                setErrors(prev => ({ ...prev, 'emergencyContact': t.invalidMobile }));
             } else {
                 setErrors(prev => ({ ...prev, 'emergencyContact': '' }));
             }
@@ -87,15 +89,15 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
         const newErrors = { mobile: '', email: '', emergencyContact: '' };
 
         if (!formData.mobile) {
-            newErrors.mobile = 'মোবাইল নম্বর আবশ্যক।';
+            newErrors.mobile = t.requiredMobile;
             formIsValid = false;
         } else if (!validatePhoneNumber(formData.mobile)) {
-            newErrors.mobile = 'অনুগ্রহ করে একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন (e.g., 01xxxxxxxxx)।';
+            newErrors.mobile = t.invalidMobile;
             formIsValid = false;
         }
         
         if (formData.emergencyContact && !validatePhoneNumber(formData.emergencyContact)) {
-            newErrors.emergencyContact = 'অনুগ্রহ করে একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন (e.g., 01xxxxxxxxx)।';
+            newErrors.emergencyContact = t.invalidMobile;
             formIsValid = false;
         }
         
@@ -160,12 +162,12 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
             <div className="sm:mx-auto sm:w-full sm:max-w-md">
-                <button onClick={() => navigate(View.PATIENT_MANAGEMENT)} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline mb-4">
+                <button onClick={() => navigate('/patients')} className="flex items-center text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline mb-4">
                     <IconArrowLeft className="w-4 h-4 mr-2" />
-                    রোগী ব্যবস্থাপনায় ফিরে যান
+                    {t.backToPatientManagement}
                 </button>
                 <h2 className="text-center text-3xl font-extrabold text-slate-900 dark:text-white">
-                    রোগীর তথ্য সম্পাদনা
+                    {t.editPatientInfo}
                 </h2>
             </div>
 
@@ -191,85 +193,85 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
                                 {uploadSuccess ? (
                                     <div className="flex items-center text-green-600 dark:text-green-400">
                                         <IconCheckCircle className="w-5 h-5 mr-2"/>
-                                        <p className="text-sm font-semibold">ছবি আপলোড হয়েছে!</p>
+                                        <p className="text-sm font-semibold">{t.photoUploadSuccess}</p>
                                     </div>
                                 ) : (
                                     <div className="text-center">
-                                        <p className="text-sm text-slate-600 dark:text-slate-400">নতুন ছবি আপলোড করতে ক্লিক করুন বা টেনে আনুন</p>
+                                        <p className="text-sm text-slate-600 dark:text-slate-400">{t.clickOrDragToUpload}</p>
                                     </div>
                                 )}
                             </div>
                         </div>
                         
                         <div>
-                            <label htmlFor="country" className="label-class">দেশ</label>
+                            <label htmlFor="country" className="label-class">{t.country}</label>
                             <select id="country" name="country" value={formData.country} onChange={handleInputChange} className="input-class">
-                                <option>Bangladesh</option>
-                                <option>Abroad</option>
+                                <option value="Bangladesh">{t.bangladesh}</option>
+                                <option value="Abroad">{t.abroad}</option>
                             </select>
                         </div>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label htmlFor="name" className="label-class">রোগীর নাম</label>
+                                <label htmlFor="name" className="label-class">{t.patientName}</label>
                                 <input type="text" name="name" id="name" required value={formData.name} onChange={handleInputChange} className="input-class" />
                             </div>
                             <div>
-                                <label htmlFor="age" className="label-class">বয়স</label>
+                                <label htmlFor="age" className="label-class">{t.age}</label>
                                 <input type="number" name="age" id="age" required value={formData.age} onChange={handleInputChange} className="input-class" />
                             </div>
                         </div>
 
                          <div>
-                            <label htmlFor="gender" className="label-class">লিঙ্গ</label>
+                            <label htmlFor="gender" className="label-class">{t.gender}</label>
                             <select id="gender" name="gender" value={formData.gender} onChange={handleInputChange} className="input-class">
-                                <option>Male</option>
-                                <option>Female</option>
-                                <option>Other</option>
+                                <option value="Male">{t.male}</option>
+                                <option value="Female">{t.female}</option>
+                                <option value="Other">{t.other}</option>
                             </select>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label htmlFor="mobile" className="label-class">মোবাইল নম্বর</label>
+                                <label htmlFor="mobile" className="label-class">{t.mobileNumber}</label>
                                 <input type="tel" name="mobile" id="mobile" required value={formData.mobile} onChange={handleInputChange} onBlur={handleBlur} className="input-class" />
                                 {errors.mobile && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.mobile}</p>}
                             </div>
                              <div>
-                                <label htmlFor="emergencyContact" className="label-class">জরুরি যোগাযোগের নম্বর</label>
+                                <label htmlFor="emergencyContact" className="label-class">{t.emergencyContact}</label>
                                 <input type="tel" name="emergencyContact" id="emergencyContact" value={formData.emergencyContact} onChange={handleInputChange} onBlur={handleBlur} className="input-class" />
                                 {errors.emergencyContact && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.emergencyContact}</p>}
                             </div>
                         </div>
 
                          <div>
-                            <label htmlFor="email" className="label-class">ইমেইল</label>
+                            <label htmlFor="email" className="label-class">{t.email}</label>
                             <input type="email" name="email" id="email" value={formData.email} onChange={handleInputChange} onBlur={handleBlur} className="input-class" />
                             {errors.email && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.email}</p>}
                         </div>
 
                         <div>
-                            <label htmlFor="address" className="label-class">ঠিকানা</label>
+                            <label htmlFor="address" className="label-class">{t.address}</label>
                             <textarea id="address" name="address" rows={3} value={formData.address} onChange={handleInputChange} className="input-class"></textarea>
                         </div>
                         
                         <fieldset className="space-y-2">
-                            <legend className="label-class">রোগী কি পূর্বে রুকইয়াহ করেছেন?</legend>
+                            <legend className="label-class">{t.previousRuqyahQuestion}</legend>
                             <div className="flex items-center space-x-4">
                                <div className="flex items-center">
                                     <input id="ruqyah-yes" name="ruqyah-history" type="radio" className="focus:ring-primary-500 h-4 w-4 text-primary-600 border-slate-300 dark:border-slate-500" onChange={() => setHasPreviousRuqyah(true)} checked={hasPreviousRuqyah} />
-                                    <label htmlFor="ruqyah-yes" className="ml-2 block text-sm text-slate-900 dark:text-slate-200">হ্যাঁ</label>
+                                    <label htmlFor="ruqyah-yes" className="ml-2 block text-sm text-slate-900 dark:text-slate-200">{t.yes}</label>
                                 </div>
                                 <div className="flex items-center">
                                     <input id="ruqyah-no" name="ruqyah-history" type="radio" className="focus:ring-primary-500 h-4 w-4 text-primary-600 border-slate-300 dark:border-slate-500" onChange={() => setHasPreviousRuqyah(false)} checked={!hasPreviousRuqyah}/>
-                                    <label htmlFor="ruqyah-no" className="ml-2 block text-sm text-slate-900 dark:text-slate-200">না</label>
+                                    <label htmlFor="ruqyah-no" className="ml-2 block text-sm text-slate-900 dark:text-slate-200">{t.no}</label>
                                 </div>
                             </div>
                         </fieldset>
 
                         {hasPreviousRuqyah && (
                              <div>
-                                <label htmlFor="previousExperience" className="label-class">পূর্ব অভিজ্ঞতা সম্পর্কে লিখুন</label>
+                                <label htmlFor="previousExperience" className="label-class">{t.describePreviousExperience}</label>
                                 <textarea id="previousExperience" name="previousExperience" rows={4} value={formData.previousExperience} onChange={handleInputChange} className="input-class"></textarea>
                                 {suspiciousUrls.length > 0 && (
                                     <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-900/50 border-l-4 border-amber-400 text-amber-800 dark:text-amber-300">
@@ -278,11 +280,11 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
                                                 <IconAlertTriangle className="h-5 w-5" />
                                             </div>
                                             <div className="ml-3">
-                                                <p className="text-sm font-semibold">সতর্কতা: সন্দেহজনক লিঙ্ক সনাক্ত হয়েছে!</p>
+                                                <p className="text-sm font-semibold">{t.suspiciousLinkWarning}</p>
                                                 <ul className="text-xs list-disc list-inside mt-1">
                                                     {suspiciousUrls.map((url, index) => <li key={index} className="truncate font-mono">{url}</li>)}
                                                 </ul>
-                                                <p className="text-xs mt-1">অপরিচিত লিঙ্কগুলিতে ক্লিক করা থেকে বিরত থাকুন।</p>
+                                                <p className="text-xs mt-1">{t.suspiciousLinkDesc}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -291,19 +293,19 @@ const PatientEdit: React.FC<PatientEditProps> = ({ patient, onUpdatePatient, nav
                         )}
 
                         <div className="flex space-x-4">
-                            <button type="button" onClick={() => navigate(View.PATIENT_MANAGEMENT)} className="w-full flex justify-center py-3 px-4 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500">
-                                বাতিল করুন
+                            <button type="button" onClick={() => navigate('/patients')} className="w-full flex justify-center py-3 px-4 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500">
+                                {t.cancel}
                             </button>
                             <button type="submit" className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:bg-slate-400 dark:disabled:bg-slate-600" disabled={isSubmitting}>
                                 {isSubmitting ? (
                                     <>
                                         <IconSpinner className="w-5 h-5 mr-3" />
-                                        সংরক্ষণ করা হচ্ছে...
+                                        {t.saving}
                                     </>
                                 ) : (
                                     <>
                                         <IconCheckCircle className="w-5 h-5 mr-2" />
-                                        পরিবর্তন সংরক্ষণ করুন
+                                        {t.saveChanges}
                                     </>
                                 )}
                             </button>

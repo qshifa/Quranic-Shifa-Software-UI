@@ -1,12 +1,12 @@
 import React, { useState, Fragment } from 'react';
-import { View, UserRole } from '../types';
+import { UserRole } from '../types';
 import { IconDashboard, IconCalendar, IconUsers, IconSettings, IconMenu, IconLogOut, IconCheckCircle, IconX, IconBarChart, IconUser, IconSun, IconMoon, IconFontSize, IconDollarSign, IconBox, IconShield, IconBookOpen } from './Icons';
 import { useAppContext } from '../context/AppContext';
 
 interface BottomNavBarProps {
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
     userRole: UserRole;
-    currentView: View;
+    location: { pathname: string };
     handleLogout: () => void;
     toggleTheme: () => void;
     theme: string;
@@ -16,7 +16,7 @@ interface BottomNavBarProps {
 }
 
 const NavButton: React.FC<{
-    item: { view: View; label: string; icon: React.FC<{ className?: string }> };
+    item: { path: string; label: string; icon: React.FC<{ className?: string }> };
     isActive: boolean;
     onClick: () => void;
 }> = ({ item, isActive, onClick }) => (
@@ -33,7 +33,7 @@ const NavButton: React.FC<{
     </button>
 );
 
-const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, currentView, handleLogout, toggleTheme, theme, toggleTextSize, textSize, onSelectPractitioner }) => {
+const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, location, handleLogout, toggleTheme, theme, toggleTextSize, textSize, onSelectPractitioner }) => {
     const [isMoreMenuOpen, setMoreMenuOpen] = useState(false);
     const { t, setLanguage, state } = useAppContext();
     const { language } = state;
@@ -44,51 +44,51 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, current
 
     const navItemsConfig = {
         [UserRole.ADMIN]: [
-            { view: View.ADMIN_DASHBOARD, label: t.dashboard, icon: IconDashboard },
-            { view: View.APPOINTMENTS, label: t.appointments, icon: IconCalendar },
-            { view: View.CHECKIN_VERIFICATION, label: t.checkIn, icon: IconCheckCircle },
-            { view: View.PATIENT_MANAGEMENT, label: t.patients, icon: IconUsers },
+            { path: '/admin-dashboard', label: t.dashboard, icon: IconDashboard },
+            { path: '/appointments', label: t.appointments, icon: IconCalendar },
+            { path: '/verify', label: t.checkIn, icon: IconCheckCircle },
+            { path: '/patients', label: t.patients, icon: IconUsers },
         ],
         [UserRole.RECEPTIONIST]: [
-            { view: View.RECEPTION_DASHBOARD, label: t.dashboard, icon: IconDashboard },
-            { view: View.APPOINTMENTS, label: t.appointments, icon: IconCalendar },
-            { view: View.CHECKIN_VERIFICATION, label: t.checkIn, icon: IconCheckCircle },
-            { view: View.PATIENT_MANAGEMENT, label: t.patients, icon: IconUsers },
+            { path: '/reception-dashboard', label: t.dashboard, icon: IconDashboard },
+            { path: '/appointments', label: t.appointments, icon: IconCalendar },
+            { path: '/verify', label: t.checkIn, icon: IconCheckCircle },
+            { path: '/patients', label: t.patients, icon: IconUsers },
         ],
         [UserRole.ASSISTANT]: [
-            { view: View.RECEPTION_DASHBOARD, label: t.dashboard, icon: IconDashboard },
-            { view: View.APPOINTMENTS, label: t.appointments, icon: IconCalendar },
-            { view: View.CHECKIN_VERIFICATION, label: t.checkIn, icon: IconCheckCircle },
-            { view: View.PATIENT_MANAGEMENT, label: t.patients, icon: IconUsers },
+            { path: '/reception-dashboard', label: t.dashboard, icon: IconDashboard },
+            { path: '/appointments', label: t.appointments, icon: IconCalendar },
+            { path: '/verify', label: t.checkIn, icon: IconCheckCircle },
+            { path: '/patients', label: t.patients, icon: IconUsers },
         ],
         [UserRole.PRACTITIONER]: [
-            { view: View.PRACTITIONER_DASHBOARD, label: t.dashboard, icon: IconDashboard },
+            { path: '/practitioner-dashboard', label: t.dashboard, icon: IconDashboard },
         ],
          [UserRole.ACCOUNTANT]: [
-            { view: View.FINANCE, label: t.finance, icon: IconDashboard },
-            { view: View.REPORTS, label: t.reports, icon: IconBarChart },
+            { path: '/finance', label: t.finance, icon: IconDashboard },
+            { path: '/reports', label: t.reports, icon: IconBarChart },
         ],
         [UserRole.PATIENT]: [
-            { view: View.PATIENT_DASHBOARD, label: t.dashboard, icon: IconDashboard },
-            { view: View.APPOINTMENT_BOOKING, label: t.appointmentBooking, icon: IconCalendar },
-            { view: View.PROFILE, label: t.myProfile, icon: IconUser },
+            { path: '/patient-dashboard', label: t.dashboard, icon: IconDashboard },
+            { path: '/book-appointment', label: t.appointmentBooking, icon: IconCalendar },
+            { path: '/profile', label: t.myProfile, icon: IconUser },
         ],
     };
 
     const moreMenuItems = {
         [UserRole.ADMIN]: [
-            { view: View.FINANCE, label: t.finance, icon: IconDollarSign },
-            { view: View.INVENTORY, label: t.inventory, icon: IconBox },
-            { view: View.REPORTS, label: t.reports, icon: IconBarChart },
-            { view: View.SYSTEM_SETTINGS, label: t.settings, icon: IconSettings },
-            { view: View.AUDIT_LOG, label: t.auditLog, icon: IconShield },
+            { path: '/finance', label: t.finance, icon: IconDollarSign },
+            { path: '/inventory', label: t.inventory, icon: IconBox },
+            { path: '/reports', label: t.reports, icon: IconBarChart },
+            { path: '/settings', label: t.settings, icon: IconSettings },
+            { path: '/audit-log', label: t.auditLog, icon: IconShield },
         ],
         [UserRole.RECEPTIONIST]: [],
         [UserRole.ASSISTANT]: [],
         [UserRole.PRACTITIONER]: [],
         [UserRole.ACCOUNTANT]: [],
         [UserRole.PATIENT]: [
-            { view: View.EDUCATIONAL_CONTENT, label: t.educationalContent, icon: IconBookOpen },
+            { path: '/educational-content', label: t.educationalContent, icon: IconBookOpen },
         ],
     };
 
@@ -96,8 +96,6 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, current
     const currentMoreMenuItems = moreMenuItems[userRole] || [];
 
     const handleProfileClick = () => {
-        // A mock ID for the currently logged-in practitioner.
-        // In a real app, this would come from user context/state.
         const currentPractitionerId = 'PR001'; 
         onSelectPractitioner(currentPractitionerId);
         setMoreMenuOpen(false);
@@ -109,8 +107,8 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, current
                 <nav className="relative h-full bg-[--bg-card]/80 backdrop-blur-xl rounded-2xl shadow-2xl shadow-slate-400/20 dark:shadow-black/50 border border-white/50 dark:border-[--border-default]/50">
                     <div className="flex justify-around items-center h-full px-2">
                         {navItems.map((item, index) => (
-                           <Fragment key={item.view}>
-                             <NavButton item={item} isActive={currentView === item.view} onClick={() => navigate(item.view)} />
+                           <Fragment key={item.path}>
+                             <NavButton item={item} isActive={location.pathname === item.path} onClick={() => navigate(item.path)} />
                              {index < navItems.length - 1 && <div className="w-px h-10 bg-[--border-default]/50 rounded-full"></div>}
                            </Fragment>
                         ))}
@@ -161,7 +159,7 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, current
                     <nav className="flex-grow flex flex-col">
                         <div className="flex-grow space-y-1">
                             {currentMoreMenuItems.map(item => (
-                                <a href="#" key={item.view} onClick={(e) => {e.preventDefault(); navigate(item.view); setMoreMenuOpen(false);}} className="flex items-center p-3 rounded-lg text-[--text-default] hover:bg-[--bg-soft]">
+                                <a href="#" key={item.path} onClick={(e) => {e.preventDefault(); navigate(item.path); setMoreMenuOpen(false);}} className="flex items-center p-3 rounded-lg text-[--text-default] hover:bg-[--bg-soft]">
                                     <item.icon className="w-6 h-6 mr-4 text-[--color-primary]"/>
                                     <span className="font-semibold text-base">{item.label}</span>
                                 </a>

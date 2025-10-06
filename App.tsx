@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { UserRole, View, Patient, Appointment, AdditionalMember, User, Task, EducationalArticle, Practitioner } from './types';
+import { Routes, Route, useNavigate, useLocation, Navigate, useParams } from 'react-router-dom';
+import { UserRole, Patient, Appointment, AdditionalMember, User, Task } from './types';
 import PatientRegistration from './pages/PatientRegistration';
 import PatientDashboard from './pages/PatientDashboard';
 import AdminDashboard from './pages/AdminDashboard';
@@ -24,12 +25,14 @@ import DiagnosisForm from './pages/DiagnosisForm';
 import PrescriptionGenerator from './pages/PrescriptionGenerator';
 import PatientEdit from './pages/PatientEdit';
 import PrintToken from './components/PrintToken';
-import PractitionerProfile from './pages/PractitionerProfile';
-import Toast, { ToastType } from './components/Toast';
+import Toast from './components/Toast';
 import BottomNavBar from './components/BottomNavBar';
 import ConfirmationModal from './components/ConfirmationModal';
 import EducationalContent from './pages/EducationalContent';
 import { useAppContext } from './context/AppContext';
+import { useToast } from './hooks/useToast';
+import { useConfirmationModal } from './hooks/useConfirmationModal';
+import { usePatientCaller } from './hooks/usePatientCaller';
 
 interface RoleCardProps {
     role: UserRole;
@@ -59,6 +62,25 @@ const RoleCard: React.FC<RoleCardProps> = ({ role, title, description, icon: Ico
         </div>
     </button>
 );
+
+const RoleSelectionScreen: React.FC<{ onSelect: (role: UserRole) => void; brandingSettings: any; t: any; }> = ({ onSelect, brandingSettings, t }) => (
+    <div className="w-full max-w-5xl mx-auto">
+        <div className="text-center mb-12">
+            {brandingSettings.loginLogoUrl && <img src={brandingSettings.loginLogoUrl} alt="Center Logo" className="mx-auto h-24 w-auto mb-4 object-contain" />}
+            <h1 className="text-4xl sm:text-5xl font-extrabold text-[--text-heading]">{t.welcomeToShifaERP}</h1>
+            <p className="mt-4 text-lg text-[--text-default]">{t.pleaseSelectRole}</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <RoleCard role={UserRole.PATIENT} title={t.rolePatient} description={t.rolePatientDesc} icon={IconUser} colorClass="from-primary-500 to-sky-500" onClick={onSelect} enterText={t.enter} />
+            <RoleCard role={UserRole.RECEPTIONIST} title={t.roleReceptionist} description={t.roleReceptionistDesc} icon={IconBriefcase} colorClass="from-violet-500 to-purple-500" onClick={onSelect} enterText={t.enter} />
+            <RoleCard role={UserRole.PRACTITIONER} title={t.rolePractitioner} description={t.rolePractitionerDesc} icon={IconStethoscope} colorClass="from-emerald-500 to-green-500" onClick={onSelect} enterText={t.enter} />
+            <RoleCard role={UserRole.ACCOUNTANT} title={t.roleAccountant} description={t.roleAccountantDesc} icon={IconCalculator} colorClass="from-amber-500 to-orange-500" onClick={onSelect} enterText={t.enter} />
+            <RoleCard role={UserRole.ASSISTANT} title={t.roleAssistant} description={t.roleAssistantDesc} icon={IconClipboardList} colorClass="from-slate-500 to-slate-600" onClick={onSelect} enterText={t.enter} />
+            <RoleCard role={UserRole.ADMIN} title={t.roleAdmin} description={t.roleAdminDesc} icon={IconShield} colorClass="from-rose-500 to-red-600" onClick={onSelect} enterText={t.enter} />
+        </div>
+    </div>
+);
+
 
 const SecurityTip: React.FC = () => {
     const { t } = useAppContext();
@@ -128,32 +150,6 @@ const SecurityTip: React.FC = () => {
     );
 };
 
-const playTTSAnnouncement = (text: string, lang: 'bn-BD' | 'en-US') => {
-    if ('speechSynthesis' in window) {
-        const getVoicesAndSpeak = () => {
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = lang;
-            const voices = window.speechSynthesis.getVoices();
-            const bnVoice = voices.find(voice => voice.lang === 'bn-BD');
-            if (bnVoice) {
-                utterance.voice = bnVoice;
-            }
-            utterance.rate = 0.9;
-            utterance.pitch = 1;
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(utterance);
-        };
-
-        if (window.speechSynthesis.getVoices().length === 0) {
-            window.speechSynthesis.onvoiceschanged = getVoicesAndSpeak;
-        } else {
-            getVoicesAndSpeak();
-        }
-    } else {
-        console.warn("Browser does not support Speech Synthesis.");
-    }
-};
-
 const App = () => {
   const {
     state,
@@ -201,39 +197,17 @@ const App = () => {
       currentUserRole: userRole,
   } = state;
 
-  const [currentView, setCurrentView] = useState<View>(View.LOGIN);
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
   const [textSize, setTextSize] = useState(localStorage.getItem('textSize') || 'normal');
-  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
-  const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
-  const [selectedPractitionerId, setSelectedPractitionerId] = useState<string | null>(null);
-  const [currentlyCalledPatientId, setCurrentlyCalledPatientId] = useState<string | null>(null);
-  const [audioToPlay, setAudioToPlay] = useState<string | null>(null);
-  
-  const [callingState, setCallingState] = useState<{ appointmentId: string; timerId: ReturnType<typeof setTimeout>; callCount: 1 | 2; } | null>(null);
-
   const [appointmentToPrintId, setAppointmentToPrintId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
-
-  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
-  const [modalContent, setModalContent] = useState<{
-      title: string;
-      message: React.ReactNode;
-      onConfirm: () => void;
-      confirmText: string;
-      variant?: 'danger' | 'warning';
-  } | null>(null);
-
   const [cancellationReasonInput, setCancellationReasonInput] = useState('');
-
-  const showToast = (message: string, type: ToastType) => {
-    setToast({ message, type });
-  };
   
-  const openConfirmationModal = (title: string, message: React.ReactNode, onConfirm: () => void, confirmText: string, variant: 'danger' | 'warning' = 'danger') => {
-    setModalContent({ title, message, onConfirm, confirmText, variant });
-    setIsConfirmationModalOpen(true);
-  };
+  const { showToast, toastProps } = useToast();
+  const { openConfirmationModal, closeConfirmationModal, modalProps } = useConfirmationModal();
+  const { currentlyCalledPatientId, handleCallNextPatient, stopCall, AudioPlayer } = usePatientCaller(showToast);
   
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -268,59 +242,42 @@ const App = () => {
   const toggleLanguage = () => {
     setLanguage(prevLang => (prevLang === 'en' ? 'bn' : 'en'));
   };
-
-  const navigate = (view: View) => setCurrentView(view);
+  
+  const getDashboardPath = (role: UserRole) => {
+      switch (role) {
+          case UserRole.PATIENT: return '/patient-dashboard';
+          case UserRole.RECEPTIONIST:
+          case UserRole.ASSISTANT: return '/reception-dashboard';
+          case UserRole.PRACTITIONER: return '/practitioner-dashboard';
+          case UserRole.ADMIN: return '/admin-dashboard';
+          case UserRole.ACCOUNTANT: return '/finance';
+          default: return '/';
+      }
+  };
 
   const handleRoleSelect = (role: UserRole) => {
     setCurrentUserRole(role);
-    if (role === UserRole.PATIENT) {
-      navigate(View.PATIENT_DASHBOARD);
-    } else if (role === UserRole.RECEPTIONIST || role === UserRole.ASSISTANT) {
-      navigate(View.RECEPTION_DASHBOARD);
-    } else if (role === UserRole.PRACTITIONER) {
-      navigate(View.PRACTITIONER_DASHBOARD);
-    } else if (role === UserRole.ADMIN) {
-      navigate(View.ADMIN_DASHBOARD);
-    } else if (role === UserRole.ACCOUNTANT) {
-      navigate(View.FINANCE);
-    }
+    navigate(getDashboardPath(role));
   };
   
   const handleLogout = () => {
     setCurrentUserRole(null);
-    setSelectedPatientId(null);
-    setSelectedPractitionerId(null);
-    setCurrentView(View.LOGIN);
+    navigate('/');
   };
 
-  const handleProfileClick = () => {
-    navigate(View.PROFILE);
-  };
-
-  const handleSelectPatient = (patientId: string) => {
-    setSelectedPatientId(patientId);
-    navigate(View.PATIENT_DETAILS);
-  };
-
-  const handleSelectPractitioner = (practitionerId: string) => {
-    setSelectedPractitionerId(practitionerId);
-    // There is no specific practitioner profile view anymore,
-    // but this function is kept for potential future use or for the bottom nav bar logic.
-  };
+  const handleProfileClick = () => navigate('/profile');
+  const handleSelectPatient = (patientId: string) => navigate(`/patients/${patientId}`);
+  const handleEditPatient = (patientId: string) => navigate(`/patients/${patientId}/edit`);
+  const handleAddNewPatient = () => navigate('/register');
+  const handleSelectPractitioner = (practitionerId: string) => navigate(`/practitioners/${practitionerId}`);
 
   const handleStartDiagnosis = async (appointmentId: string) => {
     const app = appointments.find(a => a.id === appointmentId);
     if (app) {
-        setSelectedAppointmentId(appointmentId);
-        setSelectedPatientId(app.patientId);
-        if (callingState?.appointmentId === appointmentId) {
-            clearTimeout(callingState.timerId);
-            setCallingState(null);
-            setCurrentlyCalledPatientId(null);
-        }
+        stopCall(appointmentId);
         try {
             await updateAppointmentStatus(appointmentId, 'In Progress');
-            navigate(View.DIAGNOSIS_FORM);
+            navigate(`/diagnosis/${appointmentId}`);
         } catch (error) {
             showToast('Failed to update status.', 'error');
         }
@@ -332,17 +289,10 @@ const App = () => {
   const handleGeneratePrescription = (appointmentId: string) => {
     const app = appointments.find(a => a.id === appointmentId);
     if (app) {
-        setSelectedAppointmentId(appointmentId);
-        setSelectedPatientId(app.patientId);
-        navigate(View.PRESCRIPTION_GENERATOR);
+        navigate(`/prescription/${appointmentId}`);
     } else {
         showToast(t.appointmentNotFound, "error");
     }
-  };
-  
-  const handleEditPatient = (patientId: string) => {
-    setSelectedPatientId(patientId);
-    navigate(View.PATIENT_EDIT);
   };
 
   const handleUpdatePatientWrapper = (updatedPatient: Patient) => {
@@ -358,7 +308,7 @@ const App = () => {
         try {
             await updatePatient(updatedPatient);
             showToast(t.patientInfoUpdated, 'success');
-            navigate(View.PATIENT_MANAGEMENT);
+            navigate('/patients');
         } catch (error) {
             showToast('Failed to update patient.', 'error');
         }
@@ -402,11 +352,11 @@ const App = () => {
             async () => {
                 try {
                     await updateAppointmentStatus(appointmentId, 'Checked-in');
-                    // The backend should assign the serial number. After the context refetches/updates, it will appear.
                     showToast(`${appointment.patientName} has been checked in.`, 'success');
                 } catch (error) {
                     showToast('Check-in failed.', 'error');
                 }
+                closeConfirmationModal();
             },
             t.confirmCheckInBtn,
             'warning'
@@ -440,6 +390,7 @@ const App = () => {
                 } catch (error) {
                     showToast('Special check-in failed.', 'error');
                 }
+                closeConfirmationModal();
             },
             t.confirmCheckInBtn,
             'warning'
@@ -472,7 +423,7 @@ const App = () => {
         let variant: 'danger' | 'warning' = 'warning';
 
         if (newStatus === 'Cancelled') {
-            setCancellationReasonInput(''); // Reset state
+            setCancellationReasonInput('');
             title = t.confirmCancellationTitle;
             confirmText = t.confirmCancellationBtn;
             variant = 'danger';
@@ -504,7 +455,7 @@ const App = () => {
                 try {
                     await updateAppointmentStatus(appointmentId, 'Cancelled', reason);
                     showToast(t.appointmentCancelledSuccess, 'success');
-                    setIsConfirmationModalOpen(false);
+                    closeConfirmationModal();
                 } catch (error) {
                     showToast('Failed to cancel appointment.', 'error');
                 }
@@ -516,7 +467,7 @@ const App = () => {
                 try {
                     await updateAppointmentStatus(appointmentId, newStatus);
                     showToast(t.statusUpdateSuccess(translatedStatus), 'success');
-                    setIsConfirmationModalOpen(false);
+                    closeConfirmationModal();
                 } catch (error) {
                     showToast('Failed to update status.', 'error');
                 }
@@ -544,13 +495,7 @@ const App = () => {
             t.confirmPaymentTitle,
             <>{t.confirmPaymentDesc(appointment.patientName, totalFee.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US'))}</>,
             async () => {
-                let respondedToCall = false;
-                if (callingState && callingState.appointmentId === appointmentId) {
-                    clearTimeout(callingState.timerId);
-                    setCallingState(null);
-                    setCurrentlyCalledPatientId(null);
-                    respondedToCall = true;
-                }
+                const respondedToCall = stopCall(appointmentId);
                 
                 const updatedAppointment = { ...appointment, paymentStatus: 'Paid' as const, amountPaid: totalFee };
                 if (respondedToCall) {
@@ -563,6 +508,7 @@ const App = () => {
                 } catch (error) {
                     showToast('Failed to accept payment.', 'error');
                 }
+                closeConfirmationModal();
             },
             t.confirmPaymentBtn,
             'warning'
@@ -594,9 +540,8 @@ const App = () => {
             const newAppointment = await addAppointment(apiPayload);
             showToast('Your appointment confirmation email has been sent.', 'success');
             
-            // Simulate role-based push notifications
             if (announcementSettings.pushNotificationRoles && announcementSettings.pushNotificationRoles.length > 0) {
-                setTimeout(() => { // Small delay to avoid toast overlap
+                setTimeout(() => {
                     announcementSettings.pushNotificationRoles.forEach(role => {
                         showToast(`Simulated push notification sent to '${role}' role.`, 'success');
                     });
@@ -620,16 +565,12 @@ const App = () => {
             showToast('Failed to save notes.', 'error');
         }
     };
-
-    const handleAddNewPatient = () => {
-        navigate(View.PATIENT_REGISTRATION);
-    };
     
     const handleAddPatientWrapper = async (patientData: Omit<Patient, 'id'>) => {
         try {
             await addPatient(patientData);
             showToast(t.registrationSuccess, 'success');
-            navigate(View.PATIENT_MANAGEMENT);
+            navigate('/patients');
         } catch (error) {
             showToast('Failed to register patient.', 'error');
             console.error(error);
@@ -670,6 +611,7 @@ const App = () => {
                 } catch (error) {
                     showToast('Failed to update member status.', 'error');
                 }
+                closeConfirmationModal();
             },
             t.confirmAttendeeStatusBtn(actionText),
             newStatus === 'Rejected' ? 'danger' : 'warning'
@@ -712,11 +654,12 @@ const App = () => {
                 
                 try {
                     await updateAppointment(updatedAppointment);
-                    navigate(View.PRACTITIONER_DASHBOARD);
+                    navigate('/practitioner-dashboard');
                     showToast(t.diagnosisSavedSuccess, 'success');
                 } catch (error) {
                     showToast('Failed to save diagnosis.', 'error');
                 }
+                closeConfirmationModal();
             },
             t.confirmDiagnosisSaveBtn,
             'warning'
@@ -726,93 +669,18 @@ const App = () => {
     const handleSavePrescription = async (updatedAppointment: Appointment) => {
         try {
             await updateAppointment(updatedAppointment);
-            navigate(View.PRACTITIONER_DASHBOARD);
+            navigate('/practitioner-dashboard');
             showToast(t.prescriptionSavedSuccess, 'success');
         } catch (error) {
             showToast('Failed to save prescription.', 'error');
         }
     }
-
-    const handlePatientNoShow = async (appointmentId: string, callCount: 1 | 2) => {
-        if (callCount === 1) {
-            // This is the first miss, so call again
-            showToast(t.patientNoShowFirst, 'warning');
-            handleCallNextPatient(appointmentId); // Call the same patient again
-        } else {
-            // This is the second miss
-            showToast(t.patientNoShowSecond, 'error');
-            const app = appointments.find(a => a.id === appointmentId);
-            if (app) {
-                try {
-                    await updateAppointment({ ...app, missedTurn: true, callCount: 0 });
-                } catch (e) {
-                    showToast('Failed to update patient status.', 'error');
-                }
-            }
-        }
-        setCallingState(null);
-        setCurrentlyCalledPatientId(null);
-    };
-    
-    const handleCallNextPatient = async (specificAppointmentId?: string) => {
-        if (callingState) {
-            showToast(t.callInProgressWarning(appointments.find(a => a.id === callingState.appointmentId)?.patientName), 'warning');
-            return;
-        }
-    
-        const todayStr = new Date().toDateString();
-        const queue = appointments
-            .filter(a => new Date(a.date).toDateString() === todayStr && a.status === 'Checked-in' && !a.missedTurn)
-            .sort((a, b) => (a.serialNumber ?? Infinity) - (b.serialNumber ?? Infinity));
-    
-        let nextPatientAppointment = specificAppointmentId ? appointments.find(a => a.id === specificAppointmentId) : queue[0];
-        
-        if (nextPatientAppointment) {
-            const patient = patients.find(p => p.id === nextPatientAppointment!.patientId);
-            if (!patient) {
-                showToast(t.dataMismatchError, "error");
-                return;
-            }
-            
-            const newCallCount = (nextPatientAppointment.callCount === 1 ? 2 : 1) as 1 | 2;
-            showToast(t.callingPatient(patient.name, nextPatientAppointment.serialNumber, newCallCount), 'success');
-            
-            try {
-                await updateAppointment({ ...nextPatientAppointment, callCount: newCallCount });
-            } catch (error) {
-                showToast('Failed to update call count.', 'error');
-                return;
-            }
-            
-            setCurrentlyCalledPatientId(nextPatientAppointment.patientId);
-    
-            if (nextPatientAppointment.serialNumber && announcementSettings.enableVoice) {
-                if ('speechSynthesis' in window) {
-                    const template = announcementSettings.callPatientVoiceTemplate || 'সিরিয়াল নাম্বার {{serial_number}}';
-                    const announcementText = template
-                        .replace('{{serial_number}}', nextPatientAppointment.serialNumber.toLocaleString('bn-BD'))
-                        .replace('{{patient_name}}', patient.name);
-                    playTTSAnnouncement(announcementText, language === 'bn' ? 'bn-BD' : 'en-US');
-                } else if (announcementSettings.callNextVoiceUrl) {
-                    setAudioToPlay(announcementSettings.callNextVoiceUrl);
-                }
-            }
-    
-            const timerId = setTimeout(() => handlePatientNoShow(nextPatientAppointment!.id, newCallCount), 180000);
-            setCallingState({ appointmentId: nextPatientAppointment.id, timerId, callCount: newCallCount });
-    
-        } else {
-            showToast(t.noPatientsInQueue, 'error');
-        }
-    };
     
     const handleEndOfDayProcessing = () => {
         openConfirmationModal(
             t.endOfDayTitle,
             <>{t.endOfDayDesc}</>,
             () => {
-                // This would be a single API call in a real app, e.g., api.endOfDay()
-                // Simulating it on the client for now.
                 const todayStr = new Date().toDateString();
                 const updates = appointments.reduce((acc, app) => {
                     if (app.missedTurn && new Date(app.date).toDateString() === todayStr) {
@@ -824,6 +692,8 @@ const App = () => {
                 Promise.all(updates)
                     .then(() => showToast(t.endOfDaySuccess, 'success'))
                     .catch(() => showToast('End of day processing failed.', 'error'));
+                
+                closeConfirmationModal();
             },
             t.endOfDayBtn,
             'danger'
@@ -833,14 +703,6 @@ const App = () => {
     const handleGeneralAnnouncement = (type: 'prayer' | 'break') => {
         const message = type === 'prayer' ? t.prayerBreak : t.generalBreak;
         showToast(message, 'success');
-        
-        if (announcementSettings.enableVoice) {
-            if (type === 'prayer' && announcementSettings.prayerBreakVoiceUrl) {
-                setAudioToPlay(announcementSettings.prayerBreakVoiceUrl);
-            } else if (type === 'break' && announcementSettings.generalBreakVoiceUrl) {
-                setAudioToPlay(announcementSettings.generalBreakVoiceUrl);
-            }
-        }
     };
 
   if (loading) {
@@ -871,244 +733,83 @@ const App = () => {
       );
   }
 
-  const renderView = () => {
-    switch (currentView) {
-      case View.PATIENT_REGISTRATION:
-        return <PatientRegistration navigate={navigate} showToast={showToast} onAddPatient={handleAddPatientWrapper} />;
-      case View.PATIENT_DASHBOARD:
-        const patientForDashboard = patients.find(p => p.id === 'P00123'); // Using a mock patient
-        if (!patientForDashboard) return <div>{t.loading}</div>
-        return <PatientDashboard appointments={appointments.filter(a => a.patientId === patientForDashboard.id)} patient={patientForDashboard} currentlyCalledPatientId={currentlyCalledPatientId} />;
-      case View.EDUCATIONAL_CONTENT:
-        return <EducationalContent articles={articles} />;
-      case View.ADMIN_DASHBOARD:
-        return <AdminDashboard 
-                    appointments={appointments} 
-                    patients={patients}
-                    onSelectPatient={handleSelectPatient} 
-                    onCheckInPatient={handlePatientCheckIn} 
-                    onPrintToken={handleRequestPrintToken} 
-                    onVerifyAppointment={(appointmentId) => handleAppointmentStatusChange(appointmentId, 'Verified')}
-                    onCallNextPatient={() => handleCallNextPatient()}
-                    onEndOfDay={handleEndOfDayProcessing}
-                    currentlyCalledPatientId={currentlyCalledPatientId}
-                />;
-      case View.RECEPTION_DASHBOARD:
-        return <ReceptionDashboard 
-                    appointments={appointments} 
-                    patients={patients}
-                    onSelectPatient={handleSelectPatient} 
-                    onCheckInPatient={handlePatientCheckIn} 
-                    onPrintToken={handleRequestPrintToken}
-                    onVerifyAppointment={(appointmentId) => handleAppointmentStatusChange(appointmentId, 'Verified')}
-                    tasks={tasks.filter(t => t.role === UserRole.RECEPTIONIST)}
-                    onAddTask={(text) => addTask(text, UserRole.RECEPTIONIST)}
-                    onToggleTask={toggleTask}
-                    onReorderTasks={reorderTasks}
-                    onCallNextPatient={() => handleCallNextPatient()}
-                    onEndOfDay={handleEndOfDayProcessing}
-                    currentlyCalledPatientId={currentlyCalledPatientId}
-                    showToast={showToast}
-                 />;
-      case View.PRACTITIONER_DASHBOARD:
-        return <PractitionerDashboard 
-                    appointments={appointments} 
-                    practitioners={practitioners} 
-                    onStartDiagnosis={handleStartDiagnosis} 
-                    onSelectPractitioner={handleSelectPractitioner} 
-                    onGeneratePrescription={handleGeneratePrescription}
-                    tasks={tasks.filter(t => t.role === UserRole.PRACTITIONER)}
-                    onAddTask={(text) => addTask(text, UserRole.PRACTITIONER)}
-                    onToggleTask={toggleTask}
-                    onReorderTasks={reorderTasks}
-                />;
-      case View.APPOINTMENT_BOOKING:
-        return <AppointmentBooking onBookAppointment={handleBookAppointmentWrapper} patientId={'P00125'} patients={patients} navigate={navigate} termsAndConditions={agreementSettings.termsAndConditions} showToast={showToast} chiefComplaintsList={chiefComplaintsList} />;
-      case View.APPOINTMENTS:
-        return <Appointments appointments={appointments} onSelectPatient={handleSelectPatient} onUpdateAppointmentStatus={handleAppointmentStatusChange} onUpdateAppointmentNotes={handleUpdateAppointmentNotes} onUpdateAttendeeStatus={handleUpdateAttendeeStatus} />;
-      case View.CHECKIN_VERIFICATION:
-          return <CheckInVerification 
-              appointments={appointments} 
-              onSelectPatient={handleSelectPatient} 
-              onCheckIn={handlePatientCheckIn} 
-              onVerify={(appointmentId) => handleAppointmentStatusChange(appointmentId, 'Verified')}
-          />;
-      case View.PATIENT_DETAILS: {
-        if (!selectedPatientId) {
-            showToast(t.selectPatientFirst, "error");
-            navigate(View.PATIENT_MANAGEMENT);
-            return null;
-        }
-        const patient = patients.find(p => p.id === selectedPatientId);
-        if (!patient) {
-            showToast(t.patientNotFound, "error");
-            navigate(View.PATIENT_MANAGEMENT);
-            return null;
-        }
-        return <PatientDetails patientId={selectedPatientId} patients={patients} appointments={appointments} navigate={navigate} />;
-      }
-      case View.PATIENT_MANAGEMENT:
-        return <PatientManagement patients={patients} appointments={appointments} onSelectPatient={handleSelectPatient} onUpdateAppointmentStatus={handleAppointmentStatusChange} onAddNewPatient={handleAddNewPatient} onEditPatient={handleEditPatient} onSpecialCheckIn={handleSpecialCheckIn} showToast={showToast} />;
-      case View.FINANCE:
-        return <Finance appointments={appointments} onAcceptPayment={handleAcceptPayment} />;
-      case View.INVENTORY:
-        return <Inventory inventoryItems={inventory} />;
-      case View.REPORTS:
-        return <Reports appointments={appointments} patients={patients} inventoryItems={inventory} />;
-      case View.SYSTEM_SETTINGS:
-        return <SystemSettings 
-            tokenSettings={tokenSettings} onUpdateTokenSettings={setTokenSettings} 
-            brandingSettings={brandingSettings} onUpdateBrandingSettings={setBrandingSettings}
-            practitionerInstructions={practitionerInstructions} onUpdateInstructions={setPractitionerInstructions} 
-            chiefComplaintsList={chiefComplaintsList} onUpdateChiefComplaints={setChiefComplaintsList}
-            diagnosesList={diagnosesList} onUpdateDiagnoses={setDiagnosesList}
-            agreementSettings={agreementSettings} onUpdateAgreementSettings={setAgreementSettings}
-            users={users}
-            onAddUser={addUser}
-            onUpdateUser={updateUser}
-            onDeleteUser={deleteUser}
-            onResetPassword={resetUserPassword}
-            announcementSettings={announcementSettings}
-            onUpdateAnnouncementSettings={setAnnouncementSettings}
-            onGeneralAnnouncement={handleGeneralAnnouncement}
-            articles={articles}
-            onAddArticle={addArticle}
-            showToast={showToast}
-            rolePermissions={rolePermissions} onUpdateRolePermissions={updateRolePermissions}
-        />;
-      case View.AUDIT_LOG:
-        return <AuditLog logs={auditLogs} />;
-      case View.DIAGNOSIS_FORM: {
-        const currentAppointment = appointments.find(a => a.id === selectedAppointmentId);
-        const currentPatient = currentAppointment ? patients.find(p => p.id === currentAppointment.patientId) : undefined;
-        if (!currentAppointment || !currentPatient) {
-            showToast(t.diagnosisStartError, "error");
-            navigate(View.PRACTITIONER_DASHBOARD);
-            return null;
-        }
-        return <DiagnosisForm 
-                    appointment={currentAppointment} 
-                    patient={currentPatient} 
-                    instructionsList={practitionerInstructions} 
-                    chiefComplaintsList={chiefComplaintsList}
-                    diagnosesList={diagnosesList}
-                    onSave={handleSaveDiagnosis} 
-                    navigate={navigate} 
-                />;
-      }
-      case View.PRESCRIPTION_GENERATOR: {
-        const appointment = appointments.find(a => a.id === selectedAppointmentId);
-        const patient = appointment ? patients.find(p => p.id === appointment.patientId) : undefined;
-        const practitioner = appointment
-            ? (practitioners.find(p => p.id === appointment.practitionerId) || practitioners[0])
-            : practitioners[0];
-
-        if (!appointment || !patient || !practitioner) {
-            showToast(t.prescriptionStartError, "error");
-            navigate(View.PRACTITIONER_DASHBOARD);
-            return null;
-        }
-        
-        return <PrescriptionGenerator appointment={appointment} patient={patient} practitioner={practitioner} onSave={handleSavePrescription} navigate={navigate} showToast={showToast} />;
-      }
-      case View.PATIENT_EDIT: {
-        const patientToEdit = patients.find(p => p.id === selectedPatientId);
+    const PatientDetailsWrapper = () => {
+        const { id } = useParams();
+        if (!id) return <Navigate to="/patients" />;
+        return <PatientDetails patientId={id} patients={patients} appointments={appointments} navigate={navigate} />;
+    };
+    
+    const PatientEditWrapper = () => {
+        const { id } = useParams();
+        const patientToEdit = patients.find(p => p.id === id);
         if (!patientToEdit) {
             showToast(t.patientEditError, "error");
-            navigate(View.PATIENT_MANAGEMENT);
-            return null;
+            return <Navigate to="/patients" />;
         }
         return <PatientEdit patient={patientToEdit} onUpdatePatient={handleUpdatePatientWrapper} navigate={navigate} />;
-      }
-      case View.PROFILE: {
-        if (!userRole) {
-            navigate(View.LOGIN);
-            return null;
+    };
+
+    const DiagnosisFormWrapper = () => {
+        const { id } = useParams();
+        const app = appointments.find(a => a.id === id);
+        const patient = app ? patients.find(p => p.id === app.patientId) : undefined;
+        if (!app || !patient) {
+            showToast(t.diagnosisStartError, "error");
+            return <Navigate to="/practitioner-dashboard" />;
         }
+        return <DiagnosisForm appointment={app} patient={patient} instructionsList={practitionerInstructions} chiefComplaintsList={chiefComplaintsList} diagnosesList={diagnosesList} onSave={handleSaveDiagnosis} navigate={navigate} />;
+    };
+
+    const PrescriptionGeneratorWrapper = () => {
+        const { id } = useParams();
+        const app = appointments.find(a => a.id === id);
+        const patient = app ? patients.find(p => p.id === app.patientId) : undefined;
+        const practitioner = app ? (practitioners.find(p => p.id === app.practitionerId) || practitioners[0]) : practitioners[0];
+        if (!app || !patient || !practitioner) {
+            showToast(t.prescriptionStartError, "error");
+            return <Navigate to="/practitioner-dashboard" />;
+        }
+        return <PrescriptionGenerator appointment={app} patient={patient} practitioner={practitioner} onSave={handleSavePrescription} navigate={navigate} showToast={showToast} />;
+    };
+    
+    const ProfileWrapper = () => {
+        if (!userRole) return <Navigate to="/" />;
 
         if (userRole === UserRole.PATIENT) {
             const patientToEdit = patients.find(p => p.id === 'P00123'); // Mock logged-in patient
             if (!patientToEdit) {
                 showToast(t.patientEditError, "error");
-                navigate(View.PATIENT_DASHBOARD);
-                return null;
+                return <Navigate to="/patient-dashboard" />;
             }
             return <PatientEdit patient={patientToEdit} onUpdatePatient={handleUpdatePatientWrapper} navigate={navigate} />;
         }
         
         if (userRole === UserRole.PRACTITIONER) {
-            const practitionerToEdit = practitioners.find(p => p.id === 'PR001'); // Mock logged-in practitioner
+            const practitionerToEdit = practitioners.find(p => p.id === 'PR001'); // Mock
             if (!practitionerToEdit) {
                  showToast(t.practitionerNotFound, "error");
-                 navigate(View.PRACTITIONER_DASHBOARD);
-                 return null;
+                 return <Navigate to="/practitioner-dashboard" />;
             }
             return <PractitionerProfileEdit practitioner={practitionerToEdit} onUpdatePractitioner={updatePractitioner} navigate={navigate} />;
         }
 
-        // For all other staff roles (Admin, Receptionist, etc.)
         const userToEdit = users.find(u => u.role === userRole);
         if (!userToEdit) {
             showToast(t.userNotFound, 'error');
-            navigate(View.LOGIN);
-            return null;
+            return <Navigate to="/" />;
         }
         return <UserProfileEdit user={userToEdit} onUpdateUser={updateUser} navigate={navigate} />;
-      }
-      default:
-        return (
-          <div className="min-h-screen bg-[--bg-default] flex flex-col items-center justify-center p-4">
-              <div className="w-full max-w-5xl mx-auto">
-                  <div className="text-center mb-12">
-                      {brandingSettings.loginLogoUrl && <img src={brandingSettings.loginLogoUrl} alt="Center Logo" className="mx-auto h-24 w-auto mb-4 object-contain" />}
-                      <h1 className="text-4xl sm:text-5xl font-extrabold text-[--text-heading]">{t.welcomeToShifaERP}</h1>
-                      <p className="mt-4 text-lg text-[--text-default]">{t.pleaseSelectRole}</p>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                      <RoleCard role={UserRole.PATIENT} title={t.rolePatient} description={t.rolePatientDesc} icon={IconUser} colorClass="from-primary-500 to-sky-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.RECEPTIONIST} title={t.roleReceptionist} description={t.roleReceptionistDesc} icon={IconBriefcase} colorClass="from-violet-500 to-purple-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.PRACTITIONER} title={t.rolePractitioner} description={t.rolePractitionerDesc} icon={IconStethoscope} colorClass="from-emerald-500 to-green-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.ACCOUNTANT} title={t.roleAccountant} description={t.roleAccountantDesc} icon={IconCalculator} colorClass="from-amber-500 to-orange-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.ASSISTANT} title={t.roleAssistant} description={t.roleAssistantDesc} icon={IconClipboardList} colorClass="from-slate-500 to-slate-600" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.ADMIN} title={t.roleAdmin} description={t.roleAdminDesc} icon={IconShield} colorClass="from-rose-500 to-red-600" onClick={handleRoleSelect} enterText={t.enter} />
-                  </div>
-              </div>
-          </div>
-        );
-    }
-  };
+    };
+
 
   const appointmentToPrint = appointmentToPrintId ? appointments.find(a => a.id === appointmentToPrintId) : null;
   const patientForToken = appointmentToPrint ? patients.find(p => p.id === appointmentToPrint.patientId) : null;
 
   const renderApp = (content: React.ReactNode) => (
     <>
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-       <ConfirmationModal
-          isOpen={isConfirmationModalOpen}
-          onClose={() => setIsConfirmationModalOpen(false)}
-          onConfirm={() => {
-              if (modalContent?.onConfirm) {
-                  modalContent.onConfirm();
-              }
-          }}
-          title={modalContent?.title || ''}
-          message={modalContent?.message || ''}
-          confirmText={modalContent?.confirmText || 'Confirm'}
-          cancelText={t.goBack}
-          variant={modalContent?.variant}
-      />
-      {audioToPlay && (
-          <audio 
-            src={audioToPlay} 
-            autoPlay 
-            onEnded={() => setAudioToPlay(null)}
-            onError={(e) => {
-                console.error("Error playing audio:", e);
-                setAudioToPlay(null);
-            }}
-          />
-      )}
+      {toastProps && <Toast {...toastProps} />}
+      <ConfirmationModal {...modalProps} />
+      {AudioPlayer}
       {content}
     </>
   );
@@ -1121,63 +822,74 @@ const App = () => {
     return renderApp(
        <div className="min-h-screen bg-[--bg-default] flex flex-col items-center justify-center p-4">
             <div className="absolute top-4 right-4 flex items-center space-x-2">
-                <button 
-                  onClick={toggleLanguage} 
-                  className="p-3 rounded-full text-[--text-muted] bg-[--bg-card]/50 hover:bg-[--bg-soft] transition-colors font-semibold"
-                  aria-label="Toggle language"
-                >
+                <button onClick={toggleLanguage} className="p-3 rounded-full text-[--text-muted] bg-[--bg-card]/50 hover:bg-[--bg-soft] transition-colors font-semibold" aria-label="Toggle language">
                     {language === 'bn' ? 'EN' : 'বাংলা'}
                 </button>
-                <button 
-                  onClick={toggleTextSize} 
-                  className="p-3 rounded-full text-[--text-muted] bg-[--bg-card]/50 hover:bg-[--bg-soft] transition-colors"
-                  title={textSize === 'normal' ? t.fontLarge : t.fontNormal}
-                  aria-label="Toggle text size"
-                >
+                <button onClick={toggleTextSize} className="p-3 rounded-full text-[--text-muted] bg-[--bg-card]/50 hover:bg-[--bg-soft] transition-colors" title={textSize === 'normal' ? t.fontLarge : t.fontNormal} aria-label="Toggle text size">
                     <IconFontSize className="w-6 h-6" />
                 </button>
-                <button 
-                  onClick={toggleTheme} 
-                  className="p-3 rounded-full text-[--text-muted] bg-[--bg-card]/50 hover:bg-[--bg-soft] transition-colors"
-                  aria-label="Toggle theme"
-                  title={theme === 'light' ? t.darkTheme : t.lightTheme}
-                >
+                <button onClick={toggleTheme} className="p-3 rounded-full text-[--text-muted] bg-[--bg-card]/50 hover:bg-[--bg-soft] transition-colors" aria-label="Toggle theme" title={theme === 'light' ? t.darkTheme : t.lightTheme}>
                     {theme === 'light' ? <IconMoon className="w-6 h-6" /> : <IconSun className="w-6 h-6" />}
                 </button>
             </div>
-            <div className="w-full max-w-5xl mx-auto">
-                <div className="text-center mb-12">
-                    {brandingSettings.loginLogoUrl && <img src={brandingSettings.loginLogoUrl} alt="Center Logo" className="mx-auto h-24 w-auto mb-4 object-contain" />}
-                    <h1 className="text-4xl sm:text-5xl font-extrabold text-[--text-heading]">{t.welcomeToShifaERP}</h1>
-                    <p className="mt-4 text-lg text-[--text-default]">{t.pleaseSelectRole}</p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                     <RoleCard role={UserRole.PATIENT} title={t.rolePatient} description={t.rolePatientDesc} icon={IconUser} colorClass="from-primary-500 to-sky-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.RECEPTIONIST} title={t.roleReceptionist} description={t.roleReceptionistDesc} icon={IconBriefcase} colorClass="from-violet-500 to-purple-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.PRACTITIONER} title={t.rolePractitioner} description={t.rolePractitionerDesc} icon={IconStethoscope} colorClass="from-emerald-500 to-green-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.ACCOUNTANT} title={t.roleAccountant} description={t.roleAccountantDesc} icon={IconCalculator} colorClass="from-amber-500 to-orange-500" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.ASSISTANT} title={t.roleAssistant} description={t.roleAssistantDesc} icon={IconClipboardList} colorClass="from-slate-500 to-slate-600" onClick={handleRoleSelect} enterText={t.enter} />
-                      <RoleCard role={UserRole.ADMIN} title={t.roleAdmin} description={t.roleAdminDesc} icon={IconShield} colorClass="from-rose-500 to-red-600" onClick={handleRoleSelect} enterText={t.enter} />
-                </div>
-            </div>
+            <Routes>
+                <Route path="/" element={<RoleSelectionScreen onSelect={handleRoleSelect} brandingSettings={brandingSettings} t={t} />} />
+                <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
             <SecurityTip />
         </div>
     );
   }
   
+  const mainContent = (
+    <Routes>
+        {/* Dashboards */}
+        <Route path="/admin-dashboard" element={<AdminDashboard appointments={appointments} patients={patients} onSelectPatient={handleSelectPatient} onCheckInPatient={handlePatientCheckIn} onPrintToken={handleRequestPrintToken} onVerifyAppointment={(id) => handleAppointmentStatusChange(id, 'Verified')} onCallNextPatient={handleCallNextPatient} onEndOfDay={handleEndOfDayProcessing} currentlyCalledPatientId={currentlyCalledPatientId} />} />
+        <Route path="/reception-dashboard" element={<ReceptionDashboard appointments={appointments} patients={patients} onSelectPatient={handleSelectPatient} onCheckInPatient={handlePatientCheckIn} onPrintToken={handleRequestPrintToken} onVerifyAppointment={(id) => handleAppointmentStatusChange(id, 'Verified')} tasks={tasks.filter(t => t.role === UserRole.RECEPTIONIST)} onAddTask={(text) => addTask(text, UserRole.RECEPTIONIST)} onToggleTask={toggleTask} onReorderTasks={reorderTasks} onCallNextPatient={handleCallNextPatient} onEndOfDay={handleEndOfDayProcessing} currentlyCalledPatientId={currentlyCalledPatientId} showToast={showToast} />} />
+        <Route path="/practitioner-dashboard" element={<PractitionerDashboard appointments={appointments} practitioners={practitioners} onStartDiagnosis={handleStartDiagnosis} onSelectPractitioner={handleSelectPractitioner} onGeneratePrescription={handleGeneratePrescription} tasks={tasks.filter(t => t.role === UserRole.PRACTITIONER)} onAddTask={(text) => addTask(text, UserRole.PRACTITIONER)} onToggleTask={toggleTask} onReorderTasks={reorderTasks} />} />
+        <Route path="/patient-dashboard" element={<PatientDashboard appointments={appointments.filter(a => a.patientId === 'P00123')} patient={patients.find(p => p.id === 'P00123')!} currentlyCalledPatientId={currentlyCalledPatientId} />} />
+        
+        {/* General Routes */}
+        <Route path="/register" element={<PatientRegistration navigate={navigate} showToast={showToast} onAddPatient={handleAddPatientWrapper} />} />
+        <Route path="/book-appointment" element={<AppointmentBooking onBookAppointment={handleBookAppointmentWrapper} patientId={'P00125'} patients={patients} navigate={navigate} termsAndConditions={agreementSettings.termsAndConditions} showToast={showToast} chiefComplaintsList={chiefComplaintsList} />} />
+        <Route path="/appointments" element={<Appointments appointments={appointments} onSelectPatient={handleSelectPatient} onUpdateAppointmentStatus={handleAppointmentStatusChange} onUpdateAppointmentNotes={handleUpdateAppointmentNotes} onUpdateAttendeeStatus={handleUpdateAttendeeStatus} />} />
+        <Route path="/verify" element={<CheckInVerification appointments={appointments} onSelectPatient={handleSelectPatient} onCheckIn={handlePatientCheckIn} onVerify={(id) => handleAppointmentStatusChange(id, 'Verified')} />} />
+        <Route path="/patients" element={<PatientManagement patients={patients} appointments={appointments} onSelectPatient={handleSelectPatient} onUpdateAppointmentStatus={handleAppointmentStatusChange} onAddNewPatient={handleAddNewPatient} onEditPatient={handleEditPatient} onSpecialCheckIn={handleSpecialCheckIn} showToast={showToast} />} />
+        <Route path="/patients/:id" element={<PatientDetailsWrapper />} />
+        <Route path="/patients/:id/edit" element={<PatientEditWrapper />} />
+        <Route path="/finance" element={<Finance appointments={appointments} onAcceptPayment={handleAcceptPayment} />} />
+        <Route path="/inventory" element={<Inventory inventoryItems={inventory} />} />
+        <Route path="/reports" element={<Reports appointments={appointments} patients={patients} inventoryItems={inventory} />} />
+        <Route path="/settings" element={<SystemSettings tokenSettings={tokenSettings} onUpdateTokenSettings={setTokenSettings} brandingSettings={brandingSettings} onUpdateBrandingSettings={setBrandingSettings} practitionerInstructions={practitionerInstructions} onUpdateInstructions={setPractitionerInstructions} chiefComplaintsList={chiefComplaintsList} onUpdateChiefComplaints={setChiefComplaintsList} diagnosesList={diagnosesList} onUpdateDiagnoses={setDiagnosesList} agreementSettings={agreementSettings} onUpdateAgreementSettings={setAgreementSettings} users={users} onAddUser={addUser} onUpdateUser={updateUser} onDeleteUser={deleteUser} onResetPassword={resetUserPassword} announcementSettings={announcementSettings} onUpdateAnnouncementSettings={setAnnouncementSettings} onGeneralAnnouncement={handleGeneralAnnouncement} articles={articles} onAddArticle={addArticle} showToast={showToast} rolePermissions={rolePermissions} onUpdateRolePermissions={updateRolePermissions} />} />
+        <Route path="/audit-log" element={<AuditLog logs={auditLogs} />} />
+        <Route path="/diagnosis/:id" element={<DiagnosisFormWrapper />} />
+        <Route path="/prescription/:id" element={<PrescriptionGeneratorWrapper />} />
+        <Route path="/profile" element={<ProfileWrapper />} />
+        <Route path="/educational-content" element={<EducationalContent articles={articles} />} />
+
+        {/* Redirect from root to the correct dashboard */}
+        <Route path="/" element={<Navigate to={getDashboardPath(userRole)} replace />} />
+
+        {/* Fallback for unmatched routes */}
+        <Route path="*" element={<div className="p-8 text-center"><h1 className="text-2xl font-bold">404 - Not Found</h1></div>} />
+    </Routes>
+  );
+
   return renderApp(
     <div className="flex h-screen bg-[--bg-default] text-[--text-default]">
-      <Sidebar navigate={navigate} userRole={userRole} softwareLogoUrl={brandingSettings.softwareLogoUrl} />
+      <Sidebar navigate={navigate} userRole={userRole} location={location} softwareLogoUrl={brandingSettings.softwareLogoUrl} />
       <div className="flex-1 flex flex-col overflow-hidden md:ml-64">
         <Topbar toggleTheme={toggleTheme} theme={theme} handleLogout={handleLogout} toggleTextSize={toggleTextSize} textSize={textSize} onProfileClick={handleProfileClick}/>
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-[--bg-default] p-4 sm:p-6 pb-28 md:pb-6 animate-fade-in-up" key={currentView}>
-          {renderView()}
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-[--bg-default] p-4 sm:p-6 pb-28 md:pb-6" key={location.pathname}>
+          <div className="animate-fade-in-up">
+            {mainContent}
+          </div>
         </main>
       </div>
        <BottomNavBar 
             navigate={navigate} 
             userRole={userRole} 
-            currentView={currentView} 
+            location={location}
             handleLogout={handleLogout} 
             toggleTheme={toggleTheme} 
             theme={theme} 

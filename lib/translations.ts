@@ -56,8 +56,9 @@ export const translations = {
     reject: 'Reject',
     completed: 'Completed',
     incomplete: 'Incomplete',
-    // FIX: Add missing translation key for 'Verify'
     verify: 'Verify',
+    saveChanges: "Save Changes",
+    saving: "Saving...",
     
     // Roles
     rolePatient: 'Patient',
@@ -113,8 +114,11 @@ export const translations = {
     
     // Patient Registration/Edit
     newPatientRegistration: 'New Patient Registration',
-    uploadProfilePicture: 'Click or drag to upload a new photo',
-    uploadSuccess: 'Photo uploaded!',
+    editPatientInfo: 'Edit Patient Information',
+    uploadProfilePicture: 'Upload Profile Picture',
+    photoUploadSuccess: 'Photo uploaded!',
+    clickToUploadNewPhoto: 'Click to upload a new photo',
+    clickOrDragToUpload: "Click or drag & drop to upload a new photo",
     country: 'Country',
     bangladesh: 'Bangladesh',
     abroad: 'Abroad',
@@ -141,6 +145,11 @@ export const translations = {
     mobileNumber: 'Mobile Number',
     emailOptional: 'Email (Optional)',
     previousExperienceOptional: 'Previous Experience (Optional)',
+    invalidMobile: 'Please enter a valid 11-digit Bangladeshi mobile number.',
+    invalidRepMobile: 'Please enter a valid 11-digit Bangladeshi mobile number for the representative.',
+    invalidEmail: "Please enter a valid email address.",
+    requiredMobile: "Mobile number is required.",
+    describePreviousExperience: "Describe previous experience",
 
 
     // Appointment Booking
@@ -440,7 +449,6 @@ export const translations = {
     password: 'Password',
     role: 'Role',
     createUser: 'Create User',
-    saving: 'Saving...',
     creating: 'Creating...',
     patientProfileEdit: 'Profile Information',
     changePassword: 'Change Password',
@@ -453,6 +461,15 @@ export const translations = {
     changePhoto: 'Change Photo',
     specialty: 'Specialty',
     phoneNo: 'Phone Number',
+    designAndStyle: 'Design & Style',
+    layoutAndComponents: 'Layout & Components',
+    livePreview: 'Live Preview',
+    printerAndPaper: 'Printer & Paper',
+    printerType: 'Printer Type',
+    bluetoothNotSupported: 'Bluetooth Not Supported',
+    connecting: 'Connecting...',
+    connectToPrinter: 'Connect to Printer',
+    printTestPage: 'Print Test Page',
   },
   bn: {
     // General
@@ -509,8 +526,9 @@ export const translations = {
     reject: 'বাতিল',
     completed: 'সম্পন্ন',
     incomplete: 'অসম্পূর্ণ',
-    // FIX: Add missing translation key for 'Verify'
     verify: 'ভেরিফাই করুন',
+    saveChanges: "পরিবর্তন সংরক্ষণ করুন",
+    saving: "সংরক্ষণ করা হচ্ছে...",
     
     // Roles
     rolePatient: 'রোগী',
@@ -566,8 +584,11 @@ export const translations = {
     
     // Patient Registration/Edit
     newPatientRegistration: 'নতুন রোগী নিবন্ধন',
-    uploadProfilePicture: 'নতুন ছবি আপলোড করতে ক্লিক করুন',
-    uploadSuccess: 'ছবি আপলোড হয়েছে!',
+    editPatientInfo: 'রোগীর তথ্য সম্পাদনা',
+    uploadProfilePicture: 'প্রোফাইল ছবি আপলোড করুন',
+    photoUploadSuccess: 'ছবি আপলোড হয়েছে!',
+    clickToUploadNewPhoto: 'নতুন ছবি আপলোড করতে ক্লিক করুন',
+    clickOrDragToUpload: "নতুন ছবি আপলোড করতে ক্লিক করুন বা টেনে আনুন",
     country: 'দেশ',
     bangladesh: 'বাংলাদেশ',
     abroad: 'বিদেশ',
@@ -594,6 +615,11 @@ export const translations = {
     mobileNumber: 'মোবাইল নম্বর',
     emailOptional: 'ইমেইল (ঐচ্ছিক)',
     previousExperienceOptional: 'পূর্ব অভিজ্ঞতা সম্পর্কে লিখুন (ঐচ্ছিক)',
+    invalidMobile: 'অনুগ্রহ করে একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন।',
+    invalidRepMobile: 'প্রতিনিধির জন্য একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন।',
+    invalidEmail: "অনুগ্রহ করে একটি বৈধ ইমেইল ঠিকানা লিখুন।",
+    requiredMobile: "মোবাইল নম্বর আবশ্যক।",
+    describePreviousExperience: "পূর্ব অভিজ্ঞতা সম্পর্কে লিখুন",
 
     // Appointment Booking
     appointmentBooking: 'অ্যাপয়েন্টমেন্ট বুকিং',
@@ -892,7 +918,6 @@ export const translations = {
     password: 'পাসওয়ার্ড',
     role: 'ভূমিকা',
     createUser: 'ব্যবহারকারী তৈরি করুন',
-    saving: 'সংরক্ষণ করা হচ্ছে...',
     creating: 'তৈরি করা হচ্ছে...',
     patientProfileEdit: 'প্রোফাইল তথ্য',
     changePassword: 'পাসওয়ার্ড পরিবর্তন করুন',
@@ -905,6 +930,15 @@ export const translations = {
     changePhoto: 'ছবি পরিবর্তন করুন',
     specialty: 'বিশেষত্ব',
     phoneNo: 'ফোন নম্বর',
+    designAndStyle: 'ডিজাইন ও স্টাইল',
+    layoutAndComponents: 'লেআউট ও কম্পোনেন্ট',
+    livePreview: 'লাইভ প্রিভিউ',
+    printerAndPaper: 'প্রিন্টার ও পেপার',
+    printerType: 'প্রিন্টারের ধরন',
+    bluetoothNotSupported: 'ব্লুটুথ সমর্থিত নয়',
+    connecting: 'সংযোগ করা হচ্ছে...',
+    connectToPrinter: 'প্রিন্টারের সাথে সংযোগ করুন',
+    printTestPage: 'টেস্ট পৃষ্ঠা প্রিন্ট করুন',
   }
 };
 

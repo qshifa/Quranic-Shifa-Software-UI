@@ -45,38 +45,6 @@ export enum UserRole {
   ASSISTANT = 'Assistant',
 }
 
-export enum View {
-  // Common
-  LOGIN,
-  // Patient Views
-  PATIENT_DASHBOARD,
-  PATIENT_REGISTRATION,
-  APPOINTMENT_BOOKING,
-  EDUCATIONAL_CONTENT,
-  FOLLOW_UP,
-  PATIENT_EDIT,
-  // Admin & Reception Views
-  ADMIN_DASHBOARD,
-  RECEPTION_DASHBOARD,
-  APPOINTMENTS,
-  PATIENT_MANAGEMENT,
-  CHECKIN_VERIFICATION,
-  PATIENT_DETAILS,
-  SERIAL_MANAGEMENT,
-  FINANCE,
-  INVENTORY,
-  REPORTS,
-  SYSTEM_SETTINGS,
-  USER_ROLE_MANAGEMENT,
-  AUDIT_LOG,
-  PATIENT_CALLING,
-  // Practitioner Views
-  DIAGNOSIS_FORM,
-  PRESCRIPTION_GENERATOR,
-  PRACTITIONER_DASHBOARD,
-  PROFILE, // Viewing/editing one's own profile
-}
-
 export interface User {
   id: string;
   name: string;

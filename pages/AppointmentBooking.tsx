@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Appointment, View, AdditionalMember, Patient } from '../types';
+import { Appointment, AdditionalMember, Patient } from '../types';
 import { IconCheckCircle, IconUserPlus, IconXCircle, IconUser, IconDownload, IconShare2, IconSpinner, IconPrinter, IconAlertTriangle } from '../components/Icons';
 import { ToastType } from '../components/Toast';
 
@@ -11,7 +11,7 @@ interface AppointmentBookingProps {
     onBookAppointment: (newAppointmentData: Omit<Appointment, 'id' | 'patientName' | 'qrCodeData'>) => Promise<Appointment | undefined>;
     patientId: string;
     patients: Patient[];
-    navigate: (view: View) => void;
+    navigate: (path: string) => void;
     termsAndConditions: string;
     showToast: (message: string, type: ToastType) => void;
     chiefComplaintsList: string[];
@@ -426,7 +426,7 @@ const AppointmentBooking: React.FC<AppointmentBookingProps> = ({ onBookAppointme
                             </button>
                         )}
                     </div>
-                     <button onClick={() => navigate(View.PATIENT_DASHBOARD)} className="w-full text-center mt-4 text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline no-print">
+                     <button onClick={() => navigate('/patient-dashboard')} className="w-full text-center mt-4 text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline no-print">
                         ড্যাশবোর্ডে ফিরে যান
                     </button>
                 </div>
