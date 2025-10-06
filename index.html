@@ -191,38 +191,15 @@
 
       /* 3. UTILITY & COMPONENT STYLES
       ----------------------------------------- */
-      .label-class {
-        display: block;
-        font-size: 0.875rem; /* 14px */
-        font-weight: 500;
-        color: var(--text-heading);
-        margin-bottom: 0.5rem;
-      }
-
-      .input-class, select.input-class, textarea.input-class {
-        display: block;
-        width: 100%;
-        padding: 0.625rem 0.875rem; /* 10px 14px */
-        background-color: var(--input-bg);
-        border: 1px solid var(--input-border);
-        border-radius: 0.5rem; /* 8px */
-        color: var(--input-text);
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-      .input-class::placeholder {
-        color: var(--input-placeholder);
-      }
-      .input-class:focus {
-        outline: none;
-        border-color: var(--color-primary);
-        box-shadow: 0 0 0 3px var(--color-primary-focus-ring);
-      }
-      
       /* Autofill styles for Chrome/Safari */
-      .input-class:-webkit-autofill,
-      .input-class:-webkit-autofill:hover, 
-      .input-class:-webkit-autofill:focus, 
-      .input-class:-webkit-autofill:active {
+      input:-webkit-autofill,
+      textarea:-webkit-autofill,
+      input:-webkit-autofill:hover, 
+      input:-webkit-autofill:focus, 
+      input:-webkit-autofill:active,
+      textarea:-webkit-autofill:hover, 
+      textarea:-webkit-autofill:focus, 
+      textarea:-webkit-autofill:active {
           -webkit-text-fill-color: var(--autofill-text) !important;
           -webkit-box-shadow: 0 0 0 30px var(--autofill-bg) inset !important;
           box-shadow: 0 0 0 30px var(--autofill-bg) inset !important;
@@ -236,63 +213,7 @@
         background-color: var(--checkbox-checked-bg);
         border-color: var(--checkbox-checked-bg);
       }
-      
-      /* Style for file input from SystemSettings */
-      .file-input-class {
-        display: block;
-        width: 100%;
-        font-size: 0.875rem;
-        color: var(--text-default);
-      }
 
-      .file-input-class::file-selector-button {
-        padding: 0.5rem 1rem;
-        margin-right: 1rem;
-        border-width: 0px;
-        border-radius: 9999px;
-        background-color: var(--color-primary-soft);
-        color: var(--color-primary-text);
-        font-weight: 600;
-        cursor: pointer;
-        transition-property: background-color;
-        transition-duration: 200ms;
-      }
-
-      .file-input-class:hover::file-selector-button {
-        background-color: var(--color-primary-soft-hover);
-      }
-
-      /* The .dark variables handle the theming for the button automatically */
-      .dark .file-input-class {
-        color: var(--text-default);
-      }
-
-      .color-input-class {
-        -webkit-appearance: none;
-        -moz-appearance: none;
-        appearance: none;
-        width: 100%;
-        height: 42px; /* Match input-class padding + border */
-        padding: 0.25rem;
-        background-color: var(--input-bg);
-        border: 1px solid var(--input-border);
-        border-radius: 0.5rem;
-        cursor: pointer;
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-      .color-input-class:focus-within {
-        outline: none;
-        border-color: var(--color-primary);
-        box-shadow: 0 0 0 3px var(--color-primary-focus-ring);
-      }
-      .color-input-class::-webkit-color-swatch-wrapper {
-        padding: 0;
-      }
-      .color-input-class::-webkit-color-swatch {
-        border: none;
-        border-radius: 0.375rem; /* 6px */
-      }
-      
       /* 4. ANIMATIONS
       ----------------------------------------- */
       @keyframes fade-in-up {

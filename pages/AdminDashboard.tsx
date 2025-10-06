@@ -19,7 +19,8 @@ interface AdminDashboardProps {
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients, onSelectPatient, onCheckInPatient, onPrintToken, onVerifyAppointment, onCallNextPatient, onEndOfDay, currentlyCalledPatientId }) => {
     const [activeTab, setActiveTab] = useState<'queue' | 'pending' | 'allToday' | 'tomorrow'>('queue');
     const [searchTerm, setSearchTerm] = useState('');
-    const { hasPermission } = useAppContext();
+    const { hasPermission, t, state } = useAppContext();
+    const { language } = state;
     const canCallPatient = hasPermission('usePatientCalling');
 
     const { todaysAppointments, tomorrowsAppointments } = useMemo(() => {
@@ -63,10 +64,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
     }, [activeTab, searchTerm, checkedInQueue, pendingVerificationList, todaysAppointments, tomorrowsAppointments]);
 
     const tabData = {
-        queue: { title: 'আজকের কিউ', count: checkedInQueue.length },
-        pending: { title: 'যাচাইয়ের অপেক্ষায়', count: pendingVerificationList.length },
-        allToday: { title: 'আজকের সব', count: todaysAppointments.length },
-        tomorrow: { title: 'আগামীকালের তালিকা', count: tomorrowsAppointments.length },
+        queue: { title: t.todaysQueue, count: checkedInQueue.length },
+        pending: { title: t.pendingForVerification, count: pendingVerificationList.length },
+        allToday: { title: t.allToday, count: todaysAppointments.length },
+        tomorrow: { title: t.tomorrowsList, count: tomorrowsAppointments.length },
     };
 
     const TabButton: React.FC<{tabKey: 'queue' | 'pending' | 'allToday' | 'tomorrow'}> = ({ tabKey }) => (
@@ -84,7 +85,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
 
     return (
         <div>
-            <h1 className="text-3xl font-bold text-slate-800 dark:text-white mb-6">অ্যাডমিন ড্যাশবোর্ড</h1>
+            <h1 className="text-3xl font-bold text-slate-800 dark:text-white mb-6">{t.adminDashboard}</h1>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
                 <div className="bg-white dark:bg-slate-800/50 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700/50 flex items-center hover:-translate-y-1 transition-transform duration-300">
@@ -92,7 +93,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
                         <IconCalendar className="w-7 h-7 text-white" />
                     </div>
                     <div>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">আজকের মোট অ্যাপয়েন্টমেন্ট</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t.totalAppointmentsToday}</p>
                         <p className="text-2xl font-bold text-slate-800 dark:text-white">{todaysAppointments.length}</p>
                     </div>
                 </div>
@@ -101,7 +102,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
                         <IconUsers className="w-7 h-7 text-white" />
                     </div>
                     <div>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">যাচাইয়ের অপেক্ষায়</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t.pendingVerification}</p>
                         <p className="text-2xl font-bold text-slate-800 dark:text-white">{pendingVerificationList.length}</p>
                     </div>
                 </div>
@@ -110,7 +111,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
                         <IconCheckCircle className="w-7 h-7 text-white" />
                     </div>
                     <div>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">আজ চেকড-ইন</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t.checkedInToday}</p>
                         <p className="text-2xl font-bold text-slate-800 dark:text-white">{checkedInQueue.length}</p>
                     </div>
                 </div>
@@ -120,38 +121,38 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
                 <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                     {calledAppointment ? (
                         <div className="text-center sm:text-left animate-pulse w-full">
-                            <h3 className="text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-center sm:justify-start gap-2"><IconVolume2 className="w-6 h-6"/>কল করা হচ্ছে...</h3>
+                            <h3 className="text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-center sm:justify-start gap-2"><IconVolume2 className="w-6 h-6"/>{t.calling}...</h3>
                             <p className="text-slate-500 dark:text-slate-400">
-                                রোগী: <span className="font-semibold">{calledAppointment.patientName}</span> (সিরিয়াল: {calledAppointment.serialNumber?.toLocaleString('bn-BD')})
+                                {t.patient}: <span className="font-semibold">{calledAppointment.patientName}</span> ({t.serial}: {calledAppointment.serialNumber?.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')})
                             </p>
                         </div>
                     ) : inProgressAppointment ? (
                         <div className="text-center sm:text-left w-full">
-                            <h3 className="text-lg font-bold text-sky-600 dark:text-sky-400 flex items-center justify-center sm:justify-start gap-2"><IconStethoscope className="w-6 h-6"/>প্র্যাকটিশনারের সাথে</h3>
+                            <h3 className="text-lg font-bold text-sky-600 dark:text-sky-400 flex items-center justify-center sm:justify-start gap-2"><IconStethoscope className="w-6 h-6"/>{t.patientWithPractitioner}</h3>
                             <p className="text-slate-500 dark:text-slate-400">
-                                রোগী: <span className="font-semibold">{inProgressAppointment.patientName}</span> (সিরিয়াল: {inProgressAppointment.serialNumber?.toLocaleString('bn-BD')})
+                                {t.patient}: <span className="font-semibold">{inProgressAppointment.patientName}</span> ({t.serial}: {inProgressAppointment.serialNumber?.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')})
                             </p>
                         </div>
                     ) : (
                         <>
                             <div className="text-center sm:text-left">
-                                <h3 className="text-lg font-bold text-slate-800 dark:text-white">পরবর্তী রোগী কল করুন</h3>
+                                <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t.callNextPatient}</h3>
                                 {nextPatientToCall ? (
                                     <p className="text-slate-500 dark:text-slate-400">
-                                        পরবর্তী: <span className="font-semibold text-primary-600 dark:text-primary-400">{nextPatientToCall.patientName}</span> (সিরিয়াল: {nextPatientToCall.serialNumber?.toLocaleString('bn-BD')})
+                                        {t.nextToCall}: <span className="font-semibold text-primary-600 dark:text-primary-400">{nextPatientToCall.patientName}</span> ({t.serial}: {nextPatientToCall.serialNumber?.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')})
                                     </p>
                                 ) : (
-                                    <p className="text-slate-500 dark:text-slate-400">কল করার জন্য কোনো রোগী অপেক্ষমাণ নেই।</p>
+                                    <p className="text-slate-500 dark:text-slate-400">{t.noPatientsInQueue}</p>
                                 )}
                             </div>
                             <button 
                                 onClick={onCallNextPatient} 
                                 disabled={!nextPatientToCall || isCallInProgress || !canCallPatient}
                                 className="w-full sm:w-auto flex items-center justify-center px-6 py-3 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-600 shadow-lg hover:shadow-emerald-500/30"
-                                title={!canCallPatient ? "এই কাজটি করার জন্য আপনার অনুমতি নেই।" : ""}
+                                title={!canCallPatient ? "You do not have permission to perform this action." : ""}
                             >
                                 <IconVolume2 className="w-6 h-6 mr-3"/>
-                                {isCallInProgress ? 'কল চলছে...' : 'কল করুন'}
+                                {isCallInProgress ? t.callInProgress : t.call}
                             </button>
                         </>
                     )}
@@ -160,16 +161,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
 
             <div className="bg-white dark:bg-slate-800/50 rounded-xl shadow-sm border border-rose-200 dark:border-rose-700/50 mb-6 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
-                    <h3 className="text-lg font-bold text-slate-800 dark:text-white">দিনের কার্যপ্রক্রিয়া শেষ করুন</h3>
+                    <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t.endOfDayProcess}</h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        সকল অনুপস্থিত রোগীদের অ্যাপয়েন্টমেন্ট বাতিল করুন এবং তাদের রেকর্ড আপডেট করুন।
+                        {t.endOfDayProcessDesc}
                     </p>
                 </div>
                 <button 
                     onClick={onEndOfDay}
                     className="w-full sm:w-auto flex items-center justify-center px-5 py-3 bg-rose-600 text-white font-bold rounded-lg hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600 transition-colors shadow-lg hover:shadow-rose-500/30">
                     <IconXCircle className="w-5 h-5 mr-3"/>
-                    দিন শেষ করুন
+                    {t.endOfDay}
                 </button>
             </div>
 
@@ -184,7 +185,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
                     <div className="relative w-full md:w-auto md:max-w-xs">
                         <input
                             type="text"
-                            placeholder="তালিকা থেকে খুঁজুন..."
+                            placeholder={t.searchInList}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -212,7 +213,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ appointments, patients,
                             />;
                         })
                     ) : (
-                        <p className="text-center py-12 text-slate-500 dark:text-slate-400">এই তালিকার জন্য কোনো অ্যাপয়েন্টমেন্ট পাওয়া যায়নি।</p>
+                        <p className="text-center py-12 text-slate-500 dark:text-slate-400">{t.noAppointmentsInList}</p>
                     )}
                 </div>
             </div>

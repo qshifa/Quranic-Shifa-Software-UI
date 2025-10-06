@@ -170,17 +170,17 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ navigate, userRole, current
                             {userRole === UserRole.PRACTITIONER && (
                                 <a href="#" onClick={(e) => { e.preventDefault(); handleProfileClick(); }} className="flex items-center p-3 rounded-lg text-[--text-default] hover:bg-[--bg-soft]">
                                     <IconUser className="w-6 h-6 mr-4 text-[--color-primary]"/>
-                                    <span className="font-semibold text-base">প্রোফাইল</span>
+                                    <span className="font-semibold text-base">{t.myProfile}</span>
                                 </a>
                             )}
 
                             <div className="pt-4 mt-2 border-t border-[--border-default]">
-                                <h3 className="px-3 pb-2 text-xs font-semibold uppercase text-[--text-muted]">ডিসপ্লে</h3>
+                                <h3 className="px-3 pb-2 text-xs font-semibold uppercase text-[--text-muted]">{t.display}</h3>
                                 <div className="space-y-1">
                                     {userRole === UserRole.PATIENT && (
                                         <button onClick={toggleLanguage} className="w-full flex items-center p-3 rounded-lg text-[--text-default] hover:bg-[--bg-soft]">
                                             <span className="w-6 h-6 mr-4 text-[--text-muted] font-bold">{language === 'bn' ? 'EN' : 'BN'}</span>
-                                            <span className="font-semibold text-base">{language === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন'}</span>
+                                            <span className="font-semibold text-base">{language === 'bn' ? t.switchToEnglish : t.viewInBengali}</span>
                                         </button>
                                     )}
                                     <button onClick={toggleTheme} className="w-full flex items-center p-3 rounded-lg text-[--text-default] hover:bg-[--bg-soft]">

@@ -57,7 +57,7 @@ const Sidebar: React.FC<SidebarProps> = ({ navigate, userRole, softwareLogoUrl }
                  {softwareLogoUrl ? (
                     <img src={softwareLogoUrl} alt="Logo" className="h-10 max-w-full object-contain" />
                 ) : (
-                    <h1 className="text-2xl font-bold text-[--color-primary]">শিফা ERP</h1>
+                    <h1 className="text-2xl font-bold text-[--color-primary]">{t.shifaERP}</h1>
                 )}
             </div>
             <nav className="mt-4">

@@ -1,17 +1,18 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { FormField, FormFieldType, FormFieldOption } from '../types';
 import { IconType, IconAlignLeft, IconPhone, IconChevronDown, IconCheckSquare, IconCircle, IconHeading, IconGripVertical, IconTrash, IconPlus, IconX, IconCheckCircle, IconMail, IconHash, IconAlertTriangle } from '../components/Icons';
+import { useAppContext } from '../context/AppContext';
 
 const paletteItems: { type: FormFieldType; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { type: 'heading', label: 'শিরোনাম', icon: IconHeading },
-    { type: 'text', label: 'টেক্সট ইনপুট', icon: IconType },
-    { type: 'email', label: 'ইমেইল', icon: IconMail },
-    { type: 'number', label: 'সংখ্যা', icon: IconHash },
-    { type: 'textarea', label: 'টেক্সট Area', icon: IconAlignLeft },
-    { type: 'phone', label: 'ফোন নম্বর', icon: IconPhone },
-    { type: 'select', label: 'সিলেক্ট ড্রপডাউন', icon: IconChevronDown },
-    { type: 'radio', label: 'রেডিও বাটন', icon: IconCircle },
-    { type: 'checkbox', label: 'চেকবক্স', icon: IconCheckSquare },
+    { type: 'heading', label: 'Headline', icon: IconHeading },
+    { type: 'text', label: 'Text Input', icon: IconType },
+    { type: 'email', label: 'Email', icon: IconMail },
+    { type: 'number', label: 'Number', icon: IconHash },
+    { type: 'textarea', label: 'Text Area', icon: IconAlignLeft },
+    { type: 'phone', label: 'Phone Number', icon: IconPhone },
+    { type: 'select', label: 'Select Dropdown', icon: IconChevronDown },
+    { type: 'radio', label: 'Radio Button', icon: IconCircle },
+    { type: 'checkbox', label: 'Checkbox', icon: IconCheckSquare },
 ];
 
 interface CustomFormBuilderProps {
@@ -22,6 +23,7 @@ interface CustomFormBuilderProps {
 
 
 const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsChange, onSave }) => {
+    const { t } = useAppContext();
     const [formType, setFormType] = useState<'local' | 'abroad'>('local');
     const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
     const [draggedItem, setDraggedItem] = useState<{ type: 'new'; fieldType: FormFieldType } | { type: 'move'; id: string } | null>(null);
@@ -34,21 +36,21 @@ const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsCha
 
     const validateFieldValue = (field: FormField, value: string): string | null => {
         if (field.required && !value.trim()) {
-            return `${field.label} আবশ্যক।`;
+            return `${field.label} is required.`;
         }
         if (!value) return null; // Don't validate optional empty fields
 
         switch (field.type) {
             case 'email':
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailRegex.test(value)) return 'অনুগ্রহ করে একটি বৈধ ইমেইল ঠিকানা লিখুন।';
+                if (!emailRegex.test(value)) return 'Please enter a valid email address.';
                 break;
             case 'phone':
                 const phoneRegex = /^(?:\+88)?01[3-9]\d{8}$/;
-                if (!phoneRegex.test(value)) return 'অনুগ্রহ করে একটি ১১-সংখ্যার বৈধ বাংলাদেশী মোবাইল নম্বর লিখুন।';
+                if (!phoneRegex.test(value)) return 'Please enter a valid 11-digit Bangladeshi mobile number.';
                 break;
             case 'number':
-                if (isNaN(Number(value))) return 'অনুগ্রহ করে একটি বৈধ সংখ্যা লিখুন।';
+                if (isNaN(Number(value))) return 'Please enter a valid number.';
                 break;
         }
         return null;
@@ -74,12 +76,12 @@ const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsCha
         const newField: FormField = {
             id: `${fieldType}-${Date.now()}`,
             type: fieldType,
-            label: 'নতুন ফিল্ড',
+            label: 'New Field',
             required: false,
-            ...(fieldType === 'select' || fieldType === 'radio' || fieldType === 'checkbox' ? { options: [{ id: `opt-${Date.now()}`, label: 'অপশন ১' }] } : {}),
-            ...(fieldType === 'heading' ? { label: 'নতুন শিরোনাম' } : {}),
-            ...(fieldType === 'email' ? { label: 'ইমেইল ফিল্ড', placeholder: 'example@email.com' } : {}),
-            ...(fieldType === 'number' ? { label: 'সংখ্যা ফিল্ড', placeholder: '123' } : {}),
+            ...(fieldType === 'select' || fieldType === 'radio' || fieldType === 'checkbox' ? { options: [{ id: `opt-${Date.now()}`, label: 'Option 1' }] } : {}),
+            ...(fieldType === 'heading' ? { label: 'New Headline' } : {}),
+            ...(fieldType === 'email' ? { label: 'Email Field', placeholder: 'example@email.com' } : {}),
+            ...(fieldType === 'number' ? { label: 'Number Field', placeholder: '123' } : {}),
         };
         const newFields = [...currentFields];
         newFields.splice(index, 0, newField);
@@ -124,11 +126,12 @@ const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsCha
     };
 
     const renderPreviewInput = (field: FormField) => {
+        const commonClasses = "block w-full rounded-lg border border-[--input-border] bg-[--input-bg] px-3 py-2 text-sm text-[--input-text] placeholder:text-[--input-placeholder] shadow-sm transition-colors duration-200 focus:border-[--color-primary] focus:outline-none focus:ring-2 focus:ring-[--color-primary-focus-ring]";
         const commonProps = {
             value: previewValues[field.id] || '',
             onChange: (e: React.ChangeEvent<any>) => handlePreviewChange(field.id, e.target.value),
             placeholder: field.placeholder,
-            className: `w-full p-2 border rounded-md text-sm bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-1 focus:ring-primary-500 focus:outline-none ${formErrors[field.id] ? 'border-red-500 ring-red-500' : ''}`
+            className: `${commonClasses} ${formErrors[field.id] ? 'border-red-500 ring-red-500' : ''}`
         };
     
         switch (field.type) {
@@ -180,20 +183,20 @@ const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsCha
         <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 h-full flex flex-col">
             <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
                 <div className="flex items-center gap-4">
-                    <h3 className="text-xl font-bold text-slate-800 dark:text-white">রোগী নিবন্ধন ফর্ম বিল্ডার</h3>
-                    <select value={formType} onChange={e => { setFormType(e.target.value as any); setSelectedFieldId(null); setFormErrors({}); setPreviewValues({}); }} className="input-class">
-                        <option value="local">স্থানীয় রোগী</option>
-                        <option value="abroad">বিদেশী রোগী</option>
+                    <h3 className="text-xl font-bold text-slate-800 dark:text-white">Patient Registration Form Builder</h3>
+                    <select value={formType} onChange={e => { setFormType(e.target.value as any); setSelectedFieldId(null); setFormErrors({}); setPreviewValues({}); }} className="block w-full rounded-lg border border-[--input-border] bg-[--input-bg] px-3 py-2 text-[--input-text] placeholder:text-[--input-placeholder] shadow-sm transition-colors duration-200 focus:border-[--color-primary] focus:outline-none focus:ring-2 focus:ring-[--color-primary-focus-ring]">
+                        <option value="local">Local Patients</option>
+                        <option value="abroad">Abroad Patients</option>
                     </select>
                 </div>
                 <button onClick={handleSaveForm} className="px-4 py-2 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2">
-                    <IconCheckCircle className="w-5 h-5"/>ফর্ম সংরক্ষণ করুন
+                    <IconCheckCircle className="w-5 h-5"/>Save Form
                 </button>
             </div>
             <div className="grid grid-cols-12 gap-1 flex-grow overflow-hidden">
                 {/* Palette */}
                 <div className="col-span-3 p-4 border-r border-slate-200 dark:border-slate-700 overflow-y-auto">
-                    <h4 className="font-semibold mb-3">উপাদানসমূহ</h4>
+                    <h4 className="font-semibold mb-3">Components</h4>
                     <div className="grid grid-cols-2 gap-2">
                         {paletteItems.map(item => (
                             <div key={item.type} draggable onDragStart={() => handleDragStart({ type: 'new', fieldType: item.type })} className="p-3 border rounded-lg flex flex-col items-center justify-center cursor-grab bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:border-primary-500 transition-all">
@@ -237,23 +240,23 @@ const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsCha
                 <div className="col-span-4 p-4 border-l border-slate-200 dark:border-slate-700 overflow-y-auto">
                     {selectedField ? (
                         <div className="space-y-4">
-                            <h4 className="font-semibold">ফিল্ড বৈশিষ্ট্য</h4>
+                            <h4 className="font-semibold">Field Properties</h4>
                             <div>
-                                <label className="label-class">লেবেল</label>
-                                <input type="text" value={selectedField.label} onChange={e => updateField(selectedField.id, { label: e.target.value })} className="input-class mt-1"/>
+                                <label className="block text-sm font-medium text-[--text-heading] mb-2">Label</label>
+                                <input type="text" value={selectedField.label} onChange={e => updateField(selectedField.id, { label: e.target.value })} className="block w-full rounded-lg border border-[--input-border] bg-[--input-bg] px-3 py-2 text-[--input-text] placeholder:text-[--input-placeholder] shadow-sm transition-colors duration-200 focus:border-[--color-primary] focus:outline-none focus:ring-2 focus:ring-[--color-primary-focus-ring]"/>
                             </div>
                             { selectedField.type !== 'heading' &&
                                 <>
                                     <div>
-                                        <label className="label-class">প্লেসহোল্ডার</label>
-                                        <input type="text" value={selectedField.placeholder || ''} onChange={e => updateField(selectedField.id, { placeholder: e.target.value })} className="input-class mt-1"/>
+                                        <label className="block text-sm font-medium text-[--text-heading] mb-2">Placeholder</label>
+                                        <input type="text" value={selectedField.placeholder || ''} onChange={e => updateField(selectedField.id, { placeholder: e.target.value })} className="block w-full rounded-lg border border-[--input-border] bg-[--input-bg] px-3 py-2 text-[--input-text] placeholder:text-[--input-placeholder] shadow-sm transition-colors duration-200 focus:border-[--color-primary] focus:outline-none focus:ring-2 focus:ring-[--color-primary-focus-ring]"/>
                                     </div>
-                                    <label className="flex items-center"><input type="checkbox" checked={selectedField.required} onChange={e => updateField(selectedField.id, { required: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"/> <span className="ml-2">আবশ্যক</span></label>
+                                    <label className="flex items-center"><input type="checkbox" checked={selectedField.required} onChange={e => updateField(selectedField.id, { required: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"/> <span className="ml-2">Required</span></label>
                                 </>
                             }
                             { (selectedField.type === 'select' || selectedField.type === 'radio' || selectedField.type === 'checkbox') &&
                                 <div>
-                                    <label className="label-class">অপশনসমূহ</label>
+                                    <label className="block text-sm font-medium text-[--text-heading] mb-2">Options</label>
                                     <div className="space-y-2 mt-2">
                                         {selectedField.options?.map((opt, index) => (
                                             <div key={opt.id} className="flex items-center gap-2">
@@ -261,16 +264,16 @@ const CustomFormBuilder: React.FC<CustomFormBuilderProps> = ({ forms, onFormsCha
                                                     const newOptions = [...(selectedField.options || [])];
                                                     newOptions[index] = {...newOptions[index], label: e.target.value};
                                                     updateField(selectedField.id, {options: newOptions});
-                                                }} className="input-class flex-grow"/>
+                                                }} className="block w-full rounded-lg border border-[--input-border] bg-[--input-bg] px-3 py-2 text-[--input-text] placeholder:text-[--input-placeholder] shadow-sm transition-colors duration-200 focus:border-[--color-primary] focus:outline-none focus:ring-2 focus:ring-[--color-primary-focus-ring]"/>
                                                 <button onClick={() => updateField(selectedField.id, {options: selectedField.options?.filter(o => o.id !== opt.id)})} className="p-2 text-slate-400 hover:text-red-500"><IconTrash className="w-4 h-4"/></button>
                                             </div>
                                         ))}
                                     </div>
-                                    <button onClick={() => updateField(selectedField.id, {options: [...(selectedField.options || []), {id: `opt-${Date.now()}`, label: `অপশন ${ (selectedField.options?.length || 0) + 1}`}]})} className="mt-2 text-sm flex items-center gap-1 text-primary-600"><IconPlus className="w-4 h-4"/> অপশন যোগ করুন</button>
+                                    <button onClick={() => updateField(selectedField.id, {options: [...(selectedField.options || []), {id: `opt-${Date.now()}`, label: `Option ${ (selectedField.options?.length || 0) + 1}`}]})} className="mt-2 text-sm flex items-center gap-1 text-primary-600"><IconPlus className="w-4 h-4"/> Add Option</button>
                                 </div>
                             }
                         </div>
-                    ) : <div className="text-center text-slate-500 pt-10">বৈশিষ্ট্য সম্পাদনা করতে একটি ফিল্ড নির্বাচন করুন</div>}
+                    ) : <div className="text-center text-slate-500 pt-10">Select a field to edit its properties</div>}
                 </div>
             </div>
         </div>

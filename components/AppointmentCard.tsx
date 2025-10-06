@@ -43,7 +43,7 @@ const AppointmentCard: React.FC<AppointmentCardProps> = ({ appointment, patient,
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                      {(appointment.status === 'Pending' || appointment.status === 'Confirmed') && (
                         <button onClick={() => onVerify(appointment.id)} className={`${baseBtnClass} text-[--color-primary-text] bg-[--color-primary-soft] hover:opacity-80`}>
-                            <IconCheckCircle className="w-4 h-4" /> ভেরিফাই
+                            <IconCheckCircle className="w-4 h-4" /> {t.verify}
                         </button>
                     )}
                     {appointment.status === 'Verified' && (
@@ -53,7 +53,7 @@ const AppointmentCard: React.FC<AppointmentCardProps> = ({ appointment, patient,
                     )}
                      {(appointment.serialNumber || (appointment.treatmentStatus === 'Incomplete' && appointment.status === 'Checked-in')) && (
                         <button onClick={() => onPrint(appointment.id)} className={`${baseBtnClass} text-[--color-primary-text] bg-[--color-primary-soft] hover:opacity-80`}>
-                            <IconPrinter className="w-4 h-4" /> টোকেন
+                            <IconPrinter className="w-4 h-4" /> {t.serialToken}
                         </button>
                     )}
                     <button onClick={() => onSelectPatient(appointment.patientId)} className={`${baseBtnClass} text-[--text-heading] bg-[--bg-soft] hover:bg-[--border-default]`}>

@@ -109,7 +109,7 @@ const Topbar: React.FC<TopbarProps> = ({ toggleTheme, theme, handleLogout, toggl
                     {dropdownOpen && (
                         <div className="absolute right-0 w-48 mt-2 py-2 bg-[--bg-card] rounded-lg shadow-xl border border-[--border-default]" onMouseLeave={() => setDropdownOpen(false)}>
                             <button onClick={() => { onProfileClick(); setDropdownOpen(false); }} className="w-full text-left block px-4 py-2 text-sm text-[--text-default] hover:bg-[--bg-soft]">
-                                প্রোফাইল
+                                {t.myProfile}
                             </button>
                             <button onClick={handleLogout} className="w-full text-left flex items-center px-4 py-2 text-sm text-[--text-default] hover:bg-[--bg-soft]">
                                 <IconLogOut className="w-4 h-4 mr-2" />
